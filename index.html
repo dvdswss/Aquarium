@@ -313,7 +313,15 @@ const aquariaExtraFish=[
  {name:'초록 크로미스',price:120,behavior:5,body:[.86,.48,.40,.54],color:'#70d5bc',accent:'#c9f2df',fin:0x8ad9cb,pattern:'sheen',description:'민트빛 작은 물고기. 같은 종 가까이 모여 산호 위에서 떠 있어.'},
  {name:'식스라인 래스',price:680,behavior:4,body:[1.22,.37,.34,.42],color:'#b96b98',accent:'#efa867',fin:0x71b7a2,pattern:'lines',description:'가느다란 몸의 여섯 줄무늬. 바위 틈을 민첩하게 살펴.'},
  {name:'옐로 워치맨 고비',price:560,behavior:13,body:[1.18,.34,.33,.34],color:'#ebd16b',accent:'#76bfc6',fin:0xe6c96b,pattern:'spots',description:'노란 몸의 푸른 점무늬. 바닥 가까이 쉬다가 짧게 이동해.'},
- {name:'퍼플 파이어고비',price:740,behavior:8,body:[1.27,.26,.27,.44],color:'#efe1e5',accent:'#9e5bab',fin:0xad659e,pattern:'rear',description:'크림빛 몸과 보랏빛 꼬리, 길게 솟은 등지느러미. 은신처 위에서 머물러.'}
+ {name:'퍼플 파이어고비',price:740,behavior:8,body:[1.27,.26,.27,.44],color:'#efe1e5',accent:'#9e5bab',fin:0xad659e,pattern:'rear',description:'크림빛 몸과 보랏빛 꼬리, 길게 솟은 등지느러미. 은신처 위에서 머물러.'},
+ {"name":"리갈 엔젤","price":980,"behavior":3,"body":[0.98,0.79,0.56,0.46],"color":"#f1cb59","accent":"#507cc2","fin":4161732,"pattern":"bars","description":"노란 몸을 따라 푸른 세로무늬가 이어져. 산호와 암초 사이를 천천히 탐색해."},
+ {"name":"바이컬러 블레니","price":490,"behavior":13,"body":[1.28,0.31,0.32,0.35],"color":"#eeb16c","accent":"#4d4b80","fin":7827861,"pattern":"mask","description":"보라빛 머리와 살구빛 꼬리를 가진 길쭉한 물고기. 바위 가까이 쉬다가 짧게 움직여."},
+ {"name":"플레임 호크피시","price":850,"behavior":13,"body":[0.98,0.47,0.42,0.39],"color":"#df6655","accent":"#382f3b","fin":14048591,"pattern":"hawk","description":"산호 위에 머물다 짧게 이동하는 붉은 물고기. 등줄기의 검은 무늬가 특징이야."},
+ {"name":"퍼플퀸 안티아스","price":890,"behavior":5,"body":[1.07,0.43,0.37,0.64],"color":"#b986d6","accent":"#f2ca78","fin":12226267,"pattern":"stripe","description":"보랏빛 몸에 노란 등줄기가 있어. 같은 종 가까이에서 중층을 오가."},
+ {"name":"쿠퍼밴드 나비고기","price":940,"behavior":3,"body":[0.92,0.83,0.48,0.42],"color":"#f1e5cc","accent":"#d29450","fin":14991504,"pattern":"copper","snout":0.32,"description":"구릿빛 띠와 길게 뻗은 주둥이. 산호 표면과 틈새를 살피며 이동해."},
+ {"name":"세일핀탱","price":1100,"behavior":2,"body":[1.08,0.79,0.56,0.56],"color":"#dac38a","accent":"#544c51","fin":12954728,"pattern":"bars","sail":1.55,"description":"돛처럼 높은 등지느러미와 세로무늬가 특징이야. 암초 주변을 돌아다니며 탐색해."},
+ {"name":"블루 데빌 담셀","price":210,"behavior":4,"body":[0.87,0.48,0.39,0.43],"color":"#3c80db","accent":"#8bc5ed","fin":3768270,"pattern":"sheen","description":"선명한 파란 몸의 작은 물고기. 바위 근처의 좁은 영역을 오가."},
+ {"name":"레오파드 래스","price":820,"behavior":7,"body":[1.19,0.42,0.36,0.41],"color":"#80c5b8","accent":"#5c536c","fin":8435372,"pattern":"spots","description":"청록빛 몸의 짙은 점무늬. 바닥과 암초 가까이에서 작은 먹이를 찾듯 이동해."}
 ];
 function aquariaBehaviorKind(k){return aquariaExtraFish[k-14]?.behavior??k;}
 const aquariaFishCatalog=[['흰동가리',20],['블루탱',40],['옐로탱',65],['나비고기',100],['로열 그라마',150],['카디널피시',230],['라이언피시',350],['만다린피시',420],['파이어고비',460],['퍼플탱',500],['폭스페이스',540],['파자마 카디널',580],['블랙클라운',620],['네온고비',660],...aquariaExtraFish.map(f=>[f.name,f.price])];
@@ -1261,7 +1269,7 @@ function drawReefFish(f,t,k){
  const thin=[4,7,8,13].includes(k),deep=[2,3,9,10].includes(k),tall=k===5;
  // Species-specific body depth: long gobies, lean clowns and naturally deep tangs.
  const half=[4.9,5.7,6.8,6.6,3.4,5.2,4.8,3.5,2.9,6.5,5.8,5.0,4.9,2.4][k];
- const head=k===8||k===13?15:k===10?14:12;
+ const head=extra?.snout?12+extra.snout*18:k===8||k===13?15:k===10?14:12;
  const tailX=-11+beat*1.7,tailSpread=k===6?9:k===5?8:k===9?7:thin?4:5.8;
  // Flexible caudal peduncle and individually shaped caudal fin.
  const fork=[1,2,9,10,13].includes(k);
@@ -1287,6 +1295,7 @@ function drawReefFish(f,t,k){
  }else{
   fin([[-9,-3],[-6,-half-2],[-2,-half-3.5],[3,-half-3],[9,-4]],palette[0],palette[2]);
   fin([[-7,3],[-3,half+2.8],[4,half+2.8],[9,3]],palette[2]);
+  if(extra?.sail)fin([[-9,-3],[-7,-half*2.1],[0,-half*2.35],[7,-half*1.7],[9,-4]],palette[0],palette[2]);
  }
  // Angular hand-built fish body with straight-edged contours.
  const bodyPath=()=>{C.moveTo(-11,0);C.lineTo(-9,-half*.75);C.lineTo(-3,-half);C.lineTo(3,-half*.96);C.lineTo(9,-half*.65);C.lineTo(head,0);C.lineTo(8,half*.72);C.lineTo(2,half);C.lineTo(-5,half*.9);C.lineTo(-11,0);C.closePath();};
@@ -1295,6 +1304,9 @@ function drawReefFish(f,t,k){
  const shade=C.createLinearGradient(0,-half,0,half);shade.addColorStop(0,'rgba(255,255,255,.24)');shade.addColorStop(.45,'rgba(255,255,255,0)');shade.addColorStop(1,'rgba(12,23,50,.29)');C.fillStyle=shade;C.fillRect(-13,-half-2,32,half*2+4);
  if(extra){
   C.fillStyle=extra.accent;
+  if(extra.pattern==='hawk'){C.fillRect(-10,-half,20,1.6);C.fillRect(6,-half,3,half*.8);}
+  if(extra.pattern==='stripe')C.fillRect(-11,-half,25,1.4);
+  if(extra.pattern==='copper'){for(const x of [-7,0,7])C.fillRect(x,-half,2,half*2);C.fillStyle='#293749';C.fillRect(-8,-half+1,2.5,2.5);}
   if(extra.pattern==='bars')for(const x of [-6,-1,4,9])C.fillRect(x,-half,1.4,half*2);
   if(extra.pattern==='lines')for(let j=0;j<6;j++)C.fillRect(-10,-half+j*half*2/6,25,.55);
   if(extra.pattern==='mask')C.fillRect(5,-half,10,half*2);
@@ -2351,6 +2363,9 @@ function fishSkin(k){
  }
  if(extra){
  x.fillStyle=extra.accent;
+ if(extra.pattern==='hawk'){x.fillRect(0,0,256,18);x.fillRect(196,0,22,31);x.fillRect(0,110,256,18);}
+ if(extra.pattern==='stripe'){x.fillRect(0,0,256,14);x.fillRect(0,114,256,14);}
+ if(extra.pattern==='copper'){for(const u of [40,98,161,215])x.fillRect(u,0,15,128);x.fillStyle='#293749';x.fillRect(35,19,16,15);x.fillRect(35,83,16,15);}
  if(extra.pattern==='bars')for(const u of [45,85,125,165,205])x.fillRect(u,0,9,128);
  if(extra.pattern==='lines')for(let j=0;j<12;j++)x.fillRect(0,j*11,256,3);
  if(extra.pattern==='mask')x.fillRect(183,0,73,128);
@@ -2446,7 +2461,9 @@ function createFish(k,i){
  else if(k===5||k===11)dorsal=[[-.76*p.l,.32*p.h],[-.50*p.l,1.72*p.h],[-.08*p.l,1.18*p.h],[.10*p.l,.98*p.h],[.45*p.l,1.45*p.h],[.60*p.l,.57*p.h],[.15*p.l,.90*p.h],[-.28*p.l,.90*p.h]];
  else if(k===8)dorsal=[[-.67*p.l,.47*p.h],[-.32*p.l,.84*p.h],[.12*p.l,.98*p.h],[.22*p.l,3.25*p.h],[.40*p.l,.87*p.h],[.07*p.l,.91*p.h],[-.42*p.l,.70*p.h]];
  else dorsal=[[-.72*p.l,.40*p.h],[-.40*p.l,1.24*p.h],[.12*p.l,1.32*p.h],[.48*p.l,.77*p.h],[.12*p.l,.94*p.h],[-.40*p.l,.78*p.h]];
+ if(extra?.sail)dorsal=dorsal.map(([x,y])=>[x,y>p.h*.6?y*extra.sail:y]);
  if(k!==6)sculptFin(g,dorsal,finMat,finColors[k]);
+ if(extra?.snout){const nose=mesh(new T.ConeGeometry(.12,extra.snout,4),main,g,p.l+extra.snout*.25,-p.h*.08,0);nose.rotation.z=-Math.PI/2;}
  const anal=[[-.72*p.l,-.28*p.h],[-.48*p.l,-1.08*p.h],[.10*p.l,-1.12*p.h],[.43*p.l,-.69*p.h],[.02*p.l,-.86*p.h],[-.40*p.l,-.71*p.h]];
  sculptFin(g,anal,finMat,finColors[k]);
  const finPivot=new T.Group(),oppositeFin=new T.Group();
