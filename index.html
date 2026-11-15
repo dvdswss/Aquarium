@@ -306,7 +306,17 @@ window.aquariaFishTouched=function(index){
  save();
  return {reward,stressed,baby,heartMs:stressed?0:aquariaHeartDuration};
 };
-const aquariaFishCatalog=[['흰동가리',20],['블루탱',40],['옐로탱',65],['나비고기',100],['로열 그라마',150],['카디널피시',230],['라이언피시',350],['만다린피시',420],['파이어고비',460],['퍼플탱',500],['폭스페이스',540],['파자마 카디널',580],['블랙클라운',620],['네온고비',660]];
+// Additional reef residents keep persistent species IDs; behavior reuses compatible locomotion families.
+const aquariaExtraFish=[
+ {name:'프레임 엔젤',price:720,behavior:3,body:[1.0,.65,.50,.42],color:'#f16b30',accent:'#202c48',fin:0x365ba4,pattern:'bars',description:'불꽃빛 몸과 검은 세로무늬. 산호 사이를 짧게 오가며 탐색해.'},
+ {name:'파우더블루탱',price:780,behavior:1,body:[1.10,.73,.58,.58],color:'#78bce3',accent:'#263344',fin:0xf0d35d,pattern:'mask',description:'하늘빛 몸과 검은 얼굴, 노란 등지느러미. 열린 중층을 넓게 순찰해.'},
+ {name:'초록 크로미스',price:120,behavior:5,body:[.86,.48,.40,.54],color:'#70d5bc',accent:'#c9f2df',fin:0x8ad9cb,pattern:'sheen',description:'민트빛 작은 물고기. 같은 종 가까이 모여 산호 위에서 떠 있어.'},
+ {name:'식스라인 래스',price:680,behavior:4,body:[1.22,.37,.34,.42],color:'#b96b98',accent:'#efa867',fin:0x71b7a2,pattern:'lines',description:'가느다란 몸의 여섯 줄무늬. 바위 틈을 민첩하게 살펴.'},
+ {name:'옐로 워치맨 고비',price:560,behavior:13,body:[1.18,.34,.33,.34],color:'#ebd16b',accent:'#76bfc6',fin:0xe6c96b,pattern:'spots',description:'노란 몸의 푸른 점무늬. 바닥 가까이 쉬다가 짧게 이동해.'},
+ {name:'퍼플 파이어고비',price:740,behavior:8,body:[1.27,.26,.27,.44],color:'#efe1e5',accent:'#9e5bab',fin:0xad659e,pattern:'rear',description:'크림빛 몸과 보랏빛 꼬리, 길게 솟은 등지느러미. 은신처 위에서 머물러.'}
+];
+function aquariaBehaviorKind(k){return aquariaExtraFish[k-14]?.behavior??k;}
+const aquariaFishCatalog=[['흰동가리',20],['블루탱',40],['옐로탱',65],['나비고기',100],['로열 그라마',150],['카디널피시',230],['라이언피시',350],['만다린피시',420],['파이어고비',460],['퍼플탱',500],['폭스페이스',540],['파자마 카디널',580],['블랙클라운',620],['네온고비',660],...aquariaExtraFish.map(f=>[f.name,f.price])];
 // Food groups: omnivore, algae grazer, plankton picker and carnivore.
 // Preferred food grants bonus XP based on the species actually owned.
 const aquariaFoodCatalog=[
@@ -332,6 +342,7 @@ const aquariaFoodAffinity=[
  ['all','plankton','meaty'],
  ['all','plankton','meaty']
 ];
+aquariaFoodAffinity.push(...aquariaExtraFish.map(f=>aquariaFoodAffinity[f.behavior]));
 function aquariaFoodBonus(group){
  if(group==='all')return 0;
  const owned=Array.isArray(state.aquariaSpecies)?state.aquariaSpecies:[];
@@ -674,7 +685,7 @@ function aquariaUpdateFishDetails(){
  document.getElementById('aquariaFishDetailsTitle').textContent=f.name||(aquariaFishCatalog[kind]?.[0]||'물고기')+' #'+(index+1);
  document.getElementById('aquariaFishDetailsSpecies').textContent=(aquariaFishCatalog[kind]?.[0]||'물고기')+' · '+aquariaGrowthLabel(f,now)+' · #'+(index+1);
  document.getElementById('aquariaFishDetailsBrief').textContent='🍤 '+Math.round(hunger.value)+'% · 스트레스 '+Math.round(stress)+'%';
- document.getElementById('aquariaFishDetailsDescription').textContent=aquariaSpeciesDescriptions[kind]||'수조 안을 유영하는 물고기야.';
+ document.getElementById('aquariaFishDetailsDescription').textContent=aquariaExtraFish[kind-14]?.description||aquariaSpeciesDescriptions[kind]||'수조 안을 유영하는 물고기야.';
  const stats=document.getElementById('aquariaFishDetailsStats');stats.replaceChildren();
  for(const label of ['포만감 '+Math.round(hunger.value)+'% · '+aquariaHungerLabel(hunger.value),'스트레스 '+Math.round(stress)+'% · '+(stress>=75?'높음':stress>=40?'주의':'안정'),'나이 '+age.toFixed(1)+'일 · 예상 남은 수명 '+remaining.toFixed(1)+'일','성장 단계 '+aquariaGrowthLabel(f,now),'수조 청결도 '+(state.cleanliness??100)+'%']){
   const row=document.createElement('p');row.style.margin='5px 0';row.textContent=label;stats.append(row);
@@ -961,7 +972,7 @@ const aquariaSwimTraits=[
  [2.6,.29,.34,.08,2.8,3.6], [3.2,.16,.32,.03,4.6,4.8]
 ];
 function aquariaSwimPose(f,k,dt,effort=1,rest=false){
- const q=aquariaSwimTraits[k],drive=Math.max(0,Math.min(2.3,effort));
+ const q=aquariaSwimTraits[aquariaBehaviorKind(k)],drive=Math.max(0,Math.min(2.3,effort));
  f.strokePhase=(f.strokePhase??f.phase??0)+dt*.001*Math.PI*2*q[0]*(rest?.32:.65+drive*.45);
  // A slow envelope gives active swimmers a stroke-and-glide rhythm.
  const cruising=[0,1,2,3,4,9,10,12].includes(k)&&!rest&&drive<1.8;
@@ -1211,7 +1222,7 @@ branch(x,y,size,0,3);ctx.restore();
 // Behavioral micro-actions: fish pitch while inspecting surfaces and gently
 // rock their bodies when braking. The movement is bounded for pixel readability.
 function fishPosture(f,t){
-const k=f.kind||0;
+const k=aquariaBehaviorKind(f.kind||0);
 const near=Math.hypot((f.tx??f.x)-f.x,(f.ty??f.y)-f.y)<5;
 const sway=Math.sin(t*[.003,.002,.0027,.004,.0035,.0015,.001,.003,.0025,.002,.0027,.0015,.003,.002][k]+f.phase);
 const posture=[.025,.045,.075,.11,.08,.025,.04,.08,.025,.045,.065,.025,.025,.02][k];
@@ -1222,8 +1233,9 @@ return (foraging?.11*Math.sin(t*.006+f.phase):0)+sway*posture;
 /* AQUARIA species renderer v2 — individually sculpted silhouettes, continuous
    anatomical fins, organic markings and animated caudal/pectoral movement. */
 function drawNewSpecies(f,t,k){drawReefFish(f,t,k);}
-function fishDraw(f,t){drawReefFish(f,t,Math.max(0,Math.min(13,f.kind||0)));}
+function fishDraw(f,t){drawReefFish(f,t,Math.max(0,Math.min(aquariaFishCatalog.length-1,f.kind||0)));}
 function drawReefFish(f,t,k){
+ const extra=aquariaExtraFish[k-14];k=aquariaBehaviorKind(k);
  const C=ctx,phase=f.phase||0,dir=f.dir||1;
  const sizes=[.91,1.17,1.05,1.04,.79,.83,1.18,.78,.77,1.08,1.03,.82,.91,.73];
  const rest=(f.waitUntil||0)>t&&!(f.playUntil>t);
@@ -1241,6 +1253,7 @@ function drawReefFish(f,t,k){
  ['#efd15e','#fff2ae','#aa943b'],['#c8a8c6','#f4d58b','#856b98'],
  ['#30343d','#747782','#191e28'],['#183552','#3d718e','#0a1c35']
  ][k];
+ if(extra){palette[0]=extra.color;palette[1]=extra.accent;palette[2]=extra.accent;}
  function path(fn,fill,stroke,width=.55){C.beginPath();fn();if(fill){C.fillStyle=fill;C.fill();}if(stroke){C.strokeStyle=stroke;C.lineWidth=width;C.stroke();}}
  function ellipse(x,y,rx,ry,fill){path(()=>C.ellipse(x,y,rx,ry,0,0,Math.PI*2),fill);}
  function line(x,y,X,Y,color,w=.6){path(()=>{C.moveTo(x,y);C.lineTo(X,Y)},null,color,w);}
@@ -1280,7 +1293,15 @@ function drawReefFish(f,t,k){
  path(bodyPath,palette[0],palette[2],.55);
  C.save();C.beginPath();bodyPath();C.clip();
  const shade=C.createLinearGradient(0,-half,0,half);shade.addColorStop(0,'rgba(255,255,255,.24)');shade.addColorStop(.45,'rgba(255,255,255,0)');shade.addColorStop(1,'rgba(12,23,50,.29)');C.fillStyle=shade;C.fillRect(-13,-half-2,32,half*2+4);
- if(k===0||k===12){
+ if(extra){
+  C.fillStyle=extra.accent;
+  if(extra.pattern==='bars')for(const x of [-6,-1,4,9])C.fillRect(x,-half,1.4,half*2);
+  if(extra.pattern==='lines')for(let j=0;j<6;j++)C.fillRect(-10,-half+j*half*2/6,25,.55);
+  if(extra.pattern==='mask')C.fillRect(5,-half,10,half*2);
+  if(extra.pattern==='rear')C.fillRect(-12,-half,13,half*2);
+  if(extra.pattern==='spots')for(let j=0;j<16;j++)C.fillRect(-8+(j*7)%19,-half+(j*3)%(half*2),.7,.7);
+  if(extra.pattern==='sheen')fin([[-10,0],[8,-half],[11,0],[-6,half*.6]],extra.accent);
+ }else if(k===0||k===12){
   for(const x of [-6,1,8]){
    fin([[x-2,-half-2],[x+1,-half-1],[x+2,half+2],[x-2,half+2]],'#fff3df',k===0?'#3b3441':'#e1ddd1');
   }
@@ -1508,7 +1529,7 @@ f.tx=clamp(tx,20,W-20);f.ty=clamp(ty,76,309);
 f.swimRate=rate;f.waitDuration=wait;f.waitUntil=0;
 };
 fish.forEach((f,i)=>{
-const k=f.kind||0;
+const k=aquariaBehaviorKind(f.kind||0);
 if(!f.aiReady){
 f.aiReady=true;f.trip=0;f.hostIndex=i%((habitat[k===10?2:k]||[[120,170]]).length);
 f.tx=f.x;f.ty=f.y;f.waitUntil=0;f.waitDuration=0;
@@ -2290,7 +2311,8 @@ function finShape(points){
 function fishSkin(k){
  const c=document.createElement('canvas');c.width=256;c.height=128;
  const x=c.getContext('2d');
- const base=['#ed8a39','#1763bb','#eacb39','#f6df9d','#e9bc57','#e9e0d1','#d7a58b','#1967b7','#fff0d6','#7443ac','#eac34f','#e5d8bd','#30343e','#1b3655'][k];
+ const extra=aquariaExtraFish[k-14];
+ const base=['#ed8a39','#1763bb','#eacb39','#f6df9d','#e9bc57','#e9e0d1','#d7a58b','#1967b7','#fff0d6','#7443ac','#eac34f','#e5d8bd','#30343e','#1b3655'][k]||extra?.color;
  x.fillStyle=base;x.fillRect(0,0,256,128);
  if(k===0){
   for(const u of [65,137,210]){
@@ -2327,6 +2349,15 @@ function fishSkin(k){
   else if(k===12){x.fillStyle='#30343e';x.fillRect(0,0,256,128);x.fillStyle=accent;for(const u of [52,126,205])x.fillRect(u,0,19,128);}
   else if(k===13){x.fillStyle='#20344d';x.fillRect(0,0,256,128);x.fillStyle=accent;x.fillRect(0,52,256,17);x.fillStyle='#a2ecff';x.fillRect(0,52,256,3);}
  }
+ if(extra){
+ x.fillStyle=extra.accent;
+ if(extra.pattern==='bars')for(const u of [45,85,125,165,205])x.fillRect(u,0,9,128);
+ if(extra.pattern==='lines')for(let j=0;j<12;j++)x.fillRect(0,j*11,256,3);
+ if(extra.pattern==='mask')x.fillRect(183,0,73,128);
+ if(extra.pattern==='rear')x.fillRect(0,0,112,128);
+ if(extra.pattern==='spots')for(let j=0;j<64;j++)x.fillRect((j*43)%256,(j*37)%128,3,3);
+ if(extra.pattern==='sheen'){x.globalAlpha=.35;x.fillRect(0,28,256,28);x.fillRect(0,92,256,28);x.globalAlpha=1;}
+ }
  // Polygon scales, gill covers and lateral lines wrap both flanks.
  x.save();
  for(let row=0;row<10;row++)for(let col=0;col<19;col++){
@@ -2356,6 +2387,7 @@ function fishSkin(k){
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=T.ClampToEdgeWrapping;
  return new T.MeshStandardMaterial({map:texture,roughness:.52,metalness:.03,side:T.DoubleSide});
 }
+fishProfiles.push(...aquariaExtraFish.map(f=>({l:f.body[0],h:f.body[1],w:f.body[2],tail:f.body[3]})));
 const fishSkins=fishProfiles.map((_,k)=>fishSkin(k));
 // Curved fin membranes with individual rays and delicate dark edging.
 // Polygon-only fins: straight edges and straight fin rays.
@@ -2392,13 +2424,15 @@ const fishBodies=fishProfiles.map((p,k)=>fishShape(p,k));
 const eyeGeo=new T.OctahedronGeometry(.075,0);
 // Calm, storybook reef fish: Abyssrium-like proportions, original polygon-only meshes.
 function createFish(k,i){
+ const species=k,extra=aquariaExtraFish[k-14];k=aquariaBehaviorKind(k);
  const g=new T.Group();scene.add(g);
- const p=fishProfiles[k],size=[.225,.248,.233,.225,.21,.203,.248,.205,.203,.235,.23,.21,.22,.19][k]*(.9+(i%4)*.035);
+ const p=fishProfiles[species],size=[.225,.248,.233,.225,.21,.203,.248,.205,.203,.235,.23,.21,.22,.19][k]*(.9+(i%4)*.035);
  const bases=[0xf28b32,0x236bdb,0xf4d72c,0xf9e8ad,0x9b50be,0xe9e2d4,0xa96e55,0x29988e,0xf7e8dc,0x7954bd,0xf3d447,0xe8d9bd,0x343949,0x1b3955];
  const finColors=[0xf49239,0xf3d346,0xf3d332,0xeed476,0xe8bd43,0xd9d3c3,0xb58269,0xe59b45,0xe56769,0xe5bd36,0xe8ce45,0xc7b7c6,0x444c61,0x439dd4];
+ if(extra){bases[k]=parseInt(extra.color.slice(1),16);finColors[k]=extra.fin;}
  const main=mat(bases[k],.7),dark=mat(0x1a2638,.65),ivory=mat(0xfff2dc,.65);
  const finMat=new T.MeshStandardMaterial({color:finColors[k],roughness:.76,side:T.DoubleSide,flatShading:true});
- const swimmingBody=mesh(fishBodies[k].clone(),fishSkins[k],g);
+ const swimmingBody=mesh(fishBodies[species].clone(),fishSkins[species],g);
  const swimmingBase=swimmingBody.geometry.attributes.position.array.slice();
  const tailPivot=new T.Group();tailPivot.position.set(-p.l+.035,0,0);g.add(tailPivot);
  const fork=[1,2,5,9,10,11].includes(k),tailHeight=[.32,.45,.46,.37,.30,.57,.42,.35,.24,.46,.44,.43,.32,.20][k];
@@ -2458,7 +2492,7 @@ function createFish(k,i){
  else g.position.set(startX,startY,startZ);
  const parent=fish.find(f=>state.fishLives[i]?.parents?.includes(f.life?.id));
  if(parent)g.position.copy(parent.g.position).add(new T.Vector3(.15,.1,.1));
- fish.push({g,life:state.fishLives[i],adultScale:size,body:swimmingBody,bodyBase:swimmingBase,bodyLength:p.l,tail:tailPivot,fin:finPivot,oppositeFin,k,phase:i*1.6,
+ fish.push({g,life:state.fishLives[i],adultScale:size,body:swimmingBody,bodyBase:swimmingBase,bodyLength:p.l,tail:tailPivot,fin:finPivot,oppositeFin,k:species,phase:i*1.6,
   velocity:new T.Vector3(Math.cos(angle+1),.06,Math.sin(angle+1)).multiplyScalar(.0006),
   target:g.position.clone(),nextTurn:0,
   swimSpeed:([.00078,.00115,.00102,.00076,.00094,.00048,.00043,.00085,.0011,.00095,.0009,.0007,.0008,.0012][k]||.0008),
@@ -2472,7 +2506,7 @@ function syncFish(){
  for(let i=0;i<count;i++){
   const life=state.fishLives[i],existing=byLife.get(life);
   if(existing){fish.push(existing);byLife.delete(life);continue;}
-  const kind=Number.isInteger(life?.kind)?life.kind:0;createFish(Math.max(0,Math.min(13,kind)),i);
+  const kind=Number.isInteger(life?.kind)?life.kind:0;createFish(Math.max(0,Math.min(aquariaFishCatalog.length-1,kind)),i);
  }
  for(const f of byLife.values()){scene.remove(f.g);f.body.geometry.dispose();}
 }
@@ -2575,7 +2609,7 @@ for(let i=foodParticles.length-1;i>=0;i--){
 }
 for(const f of fish){
  const dt=Math.min(45,Math.max(0,t-(f.lastSwim||t-16)));f.lastSwim=t;
- const pos=f.g.position,k=f.k,phase=f.phase;
+ const pos=f.g.position,k=aquariaBehaviorKind(f.k),phase=f.phase;
  f.g.scale.setScalar(f.adultScale*aquariaGrowthScale(f.life));
  // Fixed habitat anchors occupy both the inner reef and its outer edges.
  const homes=[[-2.3,1.7,1.6],[0,4.8,0],[0,3.5,0],[4.6,2.3,-2.5],[-4.9,1.7,-2.2],[3.9,3,2.8],[4.7,1.7,1.8],[-4.5,1.2,-2.8],[-3.6,2.7,3.9],[0,4.2,0],[0,3.8,0],[-4.1,3,-2.7],[-2.3,1.7,1.6],[4.8,1.5,-2.2]];
