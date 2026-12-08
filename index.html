@@ -2342,7 +2342,20 @@ const reefBodyStations={
  fox:[[0,.12,.12,.14,0],[.15,.32,.29,.31,0],[.34,.83,.79,.73,0],[.52,1,.96,1,0],[.70,.89,.78,.90,0],[.82,.61,.48,.64,0],[.94,.23,.19,.30,-.09],[1,.10,.10,.19,-.12]]
 };
 function fishShape(p,k){
- const stations=reefBodyStations[fishContourKinds[k]]||reefBodyStations.oval;
+ const source=reefBodyStations[fishContourKinds[k]]||reefBodyStations.oval;
+ // Three visibly sculpted volumes: posterior abdomen, central chest, anterior head.
+ // Shared boundary rings keep the volumes connected without open seams.
+ const stations=[];
+ const sample=u=>{const i=source.findIndex(row=>row[0]>=u);if(i<=0)return source[0].slice();const a=source[i-1],b=source[i],t=(u-a[0])/(b[0]-a[0]);return a.map((v,j)=>v+(b[j]-v)*t);};
+ const cuts=[0,.10,.23,.34,.43,.47,.51,.59,.67,.71,.75,.82,.90,.96,1];
+ for(const u of cuts){
+  const row=sample(u);row[0]=u;
+  const segment=u<.47?0:u<.71?1:2;
+  const boundary=u===.47||u===.71;
+  const scale=boundary?.86:segment===1?1.10:segment===2?1.04:1;
+  row[1]*=scale;row[2]*=scale;row[3]*=boundary?.82:segment===1?1.12:1.04;
+  stations.push(row);
+ }
  const section=[[1,0],[.88,.42],[.56,.82],[.16,1],[-.24,.98],[-.65,.75],[-.90,.38],[-1,0],[-.90,-.38],[-.65,-.75],[-.24,-.98],[.16,-1],[.56,-.82],[.88,-.42],[1,0]];
  const positions=[],uvs=[],indices=[],stride=section.length,sides=stride-1;
  for(const [u,d,b,w,c] of stations)for(let j=0;j<stride;j++){
@@ -2355,7 +2368,13 @@ function fishShape(p,k){
   const [u,d,b,w,c]=stations[end],cap=positions.length/3;positions.push((u*2-1)*p.l,c*p.h,0);uvs.push(u,.5);
   for(let j=0;j<sides;j++){const a=end*stride+j;indices.push(...(end?[cap,a,a+1]:[cap,a+1,a]));}
  }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();return geo;
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);
+ // Three explicit geometry groups, retaining the same continuous skin and deformation.
+ const facesPerRing=sides*6;
+ geo.addGroup(0,5*facesPerRing,0);
+ geo.addGroup(5*facesPerRing,4*facesPerRing,0);
+ geo.addGroup(9*facesPerRing,indices.length-9*facesPerRing,0);
+ geo.computeVertexNormals();return geo;
 }
 
 function finShape(points){
