@@ -351,7 +351,13 @@ const aquariaFoodAffinity=[
  ['all','plankton','meaty'],
  ['all','plankton','meaty']
 ];
-aquariaFoodAffinity.push(...aquariaExtraFish.map(f=>aquariaFoodAffinity[f.behavior]));
+// Independent dietary preferences; basic food remains usable for every species.
+aquariaFoodAffinity.push(
+ ['all','algae','meaty'],['all','algae'],['all','plankton'],['all','meaty','carnivore'],
+ ['all','meaty'],['all','plankton','meaty'],['all','meaty'],['all','algae'],
+ ['all','meaty','carnivore'],['all','plankton'],['all','meaty'],['all','algae'],
+ ['all','plankton','meaty'],['all','meaty','carnivore']
+);
 function aquariaFoodBonus(group){
  if(group==='all')return 0;
  const owned=Array.isArray(state.aquariaSpecies)?state.aquariaSpecies:[];
@@ -980,9 +986,19 @@ const aquariaSwimTraits=[
  [1.8,.20,.46,.025,1.5,1.9], [1.1,.09,.24,.01,1.8,2.6],
  [2.6,.29,.34,.08,2.8,3.6], [3.2,.16,.32,.03,4.6,4.8]
 ];
+// Species-specific animation profiles, in persistent catalog order.
+aquariaSwimTraits.push(
+ [2.4,.18,.48,.025,3.0,3.4],[2.3,.23,.48,.025,1.5,2.2],
+ [2.8,.24,.32,.045,3.1,3.4],[3.8,.22,.50,.045,4.4,4.8],
+ [2.0,.16,.25,.035,3.8,4.0],[2.6,.12,.34,.025,4.1,4.5],
+ [1.9,.16,.48,.02,2.2,2.6],[2.5,.24,.26,.06,4.1,4.0],
+ [1.8,.15,.25,.025,3.7,4.2],[2.9,.25,.34,.045,3.2,3.6],
+ [1.7,.13,.50,.02,2.2,2.6],[1.8,.18,.48,.02,1.5,1.9],
+ [3.5,.29,.32,.05,4.0,4.5],[3.1,.21,.48,.045,3.6,4.0]
+);
 function aquariaSwimPose(f,k,dt,effort=1,rest=false){
- k=aquariaBehaviorKind(k);
- const q=aquariaSwimTraits[k],drive=Math.max(0,Math.min(2.3,effort));
+ const species=aquariaSpeciesKind(k);k=aquariaBehaviorKind(species);
+ const q=aquariaSwimTraits[species],drive=Math.max(0,Math.min(2.3,effort));
  f.strokePhase=(f.strokePhase??f.phase??0)+dt*.001*Math.PI*2*q[0]*(rest?.32:.65+drive*.45);
  // A slow envelope gives active swimmers a stroke-and-glide rhythm.
  const cruising=[0,1,2,3,4,9,10,12].includes(k)&&!rest&&drive<1.8;
@@ -1249,7 +1265,7 @@ function drawReefFish(f,t,k){
  const C=ctx,phase=f.phase||0,dir=f.dir||1;
  const sizes=[.91,1.17,1.05,1.04,.79,.83,1.18,.78,.77,1.08,1.03,.82,.91,.73];
  const rest=(f.waitUntil||0)>t&&!(f.playUntil>t);
- const pose=aquariaSwimPose(f,k,f.poseTime?Math.min(64,t-f.poseTime):32,(f.motionSpeed||0)/.8,rest);f.poseTime=t;
+ const pose=aquariaSwimPose(f,aquariaSpeciesKind(f.kind),f.poseTime?Math.min(64,t-f.poseTime):32,(f.motionSpeed||0)/.8,rest);f.poseTime=t;
  const z=(f.z||1)*.43*sizes[k]*aquariaGrowthScale(f.life),beat=pose.beat*(rest?.15:.4+Math.min(1,f.motionSpeed||0));
  const bob=Math.sin(t*.0017+phase)*([5,11,8].includes(k)?.18:k===7?.08:.35),turn=Math.max(.15,Math.abs(f.turnEase??f.dir));
  C.save();C.translate(f.x,f.y+bob);C.rotate((f.swimPitch||0)+(typeof fishPosture==='function'?fishPosture(f,t):0));
@@ -1565,13 +1581,13 @@ if(f.playUntil>t){f.waitUntil=0;}else if(!f.waitUntil)f.waitUntil=t+f.waitDurati
 if(!(f.playUntil>t)&&t>=f.waitUntil)nextPoint(f,i,k,t);
 }else{
 const wanted=f.speed*f.swimRate*1.65;
-f.motionSpeed+=(wanted-f.motionSpeed)*(1-Math.exp(-aquariaSwimTraits[k][5]*dt*.032));
+f.motionSpeed+=(wanted-f.motionSpeed)*(1-Math.exp(-aquariaSwimTraits[aquariaSpeciesKind(f.kind)][5]*dt*.032));
 const moveSpeed=f.motionSpeed*dt;
 // Decelerate before a feeding or hiding spot; fast pelagic tangs retain momentum.
 const braking=f.playUntil>t?1:([1,9].includes(k)?1:Math.max(.55,Math.min(1,distance/10)));
 const step=Math.min(distance,moveSpeed*braking*(f.playUntil>t?1.8:1));
 const heading=Math.atan2(dy,dx),delta=Math.atan2(Math.sin(heading-f.moveHeading),Math.cos(heading-f.moveHeading));
-const maxTurn=aquariaSwimTraits[k][4]*dt*.032;
+const maxTurn=aquariaSwimTraits[aquariaSpeciesKind(f.kind)][4]*dt*.032;
 f.moveHeading+=clamp(delta,-maxTurn,maxTurn);
 const turning=Math.max(.12,Math.cos(delta));
 f.x+=Math.cos(f.moveHeading)*step*turning;f.y+=Math.sin(f.moveHeading)*step*turning;
@@ -2649,22 +2665,27 @@ for(const f of fish){
  if(k===7)hy=seabedHeight(hx,hz)+.28;
  if(k===8)hy+=.65;
  const seaFloor=seabedHeight(pos.x,pos.z);
- const traits=aquariaSwimTraits[k];
+ const traits=aquariaSwimTraits[aquariaSpeciesKind(f.k)];
  const life=state.fishLives?.[fish.indexOf(f)];
  const stress=Math.max(0,Number(life?.stress)||0);
  const v=f.velocity,cycle=t*.00071+f.seed;
- const close=fish.filter(o=>o!==f&&o.k===k&&pos.distanceToSquared(o.g.position)<2.8);
+ const close=fish.filter(o=>o!==f&&o.k===f.k&&pos.distanceToSquared(o.g.position)<2.8);
  let danger=false;
  // Territorial species respond to intruders; all species avoid close contact.
  for(const o of fish){
   if(o===f)continue;
   const d=pos.distanceToSquared(o.g.position);
-  if(d<.55&&((k===0||k===12||k===4)&&o.k!==k))danger=true;
+  if(d<.55&&((k===0||k===12||k===4)&&o.k!==f.k))danger=true;
  }
  if(t>=f.behaviorUntil){
   const r=(Math.sin(t*.00091+f.seed*8.7)*43758.5453)%1;
   const choice=Math.abs(r);
-  if(k===0||k===12)f.behavior=choice<.12?'guard':choice<.60?'hover':'forage';
+  if(f.k===16||f.k===23)f.behavior=choice<.82?'school':'forage';
+  else if(f.k===21)f.behavior=choice<.62?'perch':choice<.88?'graze':'dart';
+  else if(f.k===22)f.behavior=choice<.76?'perch':choice<.94?'stalk':'lunge';
+  else if(f.k===18)f.behavior=choice<.75?'perch':choice<.9?'hide':'dart';
+  else if(f.k===17||f.k===27)f.behavior=choice<.68?'peck':choice<.88?'forage':'dart';
+  else if(k===0||k===12)f.behavior=choice<.12?'guard':choice<.60?'hover':'forage';
   else if(k===1||k===2||k===9||k===10)f.behavior=choice<.20?'graze':choice<.32?'burst':'cruise';
   else if(k===3)f.behavior=choice<.63?'peck':choice<.82?'hover':'forage';
   else if(k===4)f.behavior=choice<.38?'hide':choice<.63?'hover':'forage';
@@ -2801,7 +2822,7 @@ for(const f of fish){
  pos.y=Math.max(seabedHeight(pos.x,pos.z)+(k===7?.22:.4),Math.min(27.9,pos.y));
  const speed=v.length(),rest=['hover','perch','hide','school'].includes(mode)&&distance<.45;
  const effort=Math.min(2.3,speed/(f.swimSpeed*.8));
- const stroke=aquariaSwimPose(f,k,dt,effort,rest);
+ const stroke=aquariaSwimPose(f,f.k,dt,effort,rest);
  const pitch=Math.atan2(v.y,Math.max(.00005,Math.hypot(v.x,v.z)));
  const peck=(f.peckUntil||0)>t||(['peck','graze','bottom'].includes(mode)&&distance<.35);
  const pitchGoal=Math.max(-.55,Math.min(.55,pitch))+(peck?-.20:0);
