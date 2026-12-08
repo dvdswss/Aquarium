@@ -2341,7 +2341,24 @@ const reefBodyStations={
  goby:[[0,.14,.14,.15,0],[.16,.33,.25,.34,0],[.34,.55,.42,.58,0],[.54,.72,.61,.76,0],[.73,.94,.88,.96,0],[.85,1,.91,1,0],[.94,.76,.65,.87,-.04],[1,.42,.37,.65,-.08]],
  fox:[[0,.12,.12,.14,0],[.15,.32,.29,.31,0],[.34,.83,.79,.73,0],[.52,1,.96,1,0],[.70,.89,.78,.90,0],[.82,.61,.48,.64,0],[.94,.23,.19,.30,-.09],[1,.10,.10,.19,-.12]]
 };
+function blueTangBody(p){
+ // Hand-authored lateral silhouette, with a narrow caudal peduncle and blunt head.
+ const rings=[
+ [-1,.10,-.10,.12],[-.79,.27,-.25,.30],[-.52,.73,-.70,.72],
+ [-.20,.96,-.91,.96],[.15,1,-.95,1],[.46,.85,-.77,.86],
+ [.72,.59,-.49,.62],[.90,.30,-.29,.39],[1,.12,-.15,.23]
+ ];
+ const section=[[1,0],[.65,.76],[0,1],[-.65,.76],[-1,0],[-.65,-.76],[0,-1],[.65,-.76],[1,0]];
+ const pos=[],uv=[],idx=[],stride=section.length;
+ for(const [x,top,bottom,w] of rings)for(let j=0;j<stride;j++){
+  const [y,z]=section[j];pos.push(x*p.l,(y>=0?y*top:-y*bottom)*p.h,z*w*p.w);uv.push((x+1)/2,j/8);
+ }
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<8;j++){const a=i*stride+j,b=a+1,c=a+stride,d=c+1;idx.push(a,b,c,b,d,c);}
+ for(const end of [0,rings.length-1]){const cap=pos.length/3;pos.push(rings[end][0]*p.l,0,0);uv.push((rings[end][0]+1)/2,.5);for(let j=0;j<8;j++){const a=end*stride+j;idx.push(...(end?[cap,a,a+1]:[cap,a+1,a]));}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return geo;
+}
 function fishShape(p,k){
+ if(k===1)return blueTangBody(p);
  const source=reefBodyStations[fishContourKinds[k]]||reefBodyStations.oval;
  // Three visibly sculpted volumes: posterior abdomen, central chest, anterior head.
  // Shared boundary rings keep the volumes connected without open seams.
@@ -2530,6 +2547,7 @@ function createFish(k,i){
  else if(k===8)dorsal=[[-.67*p.l,.47*p.h],[-.32*p.l,.84*p.h],[.12*p.l,.98*p.h],[.22*p.l,3.25*p.h],[.40*p.l,.87*p.h],[.07*p.l,.91*p.h],[-.42*p.l,.70*p.h]];
  else dorsal=[[-.72*p.l,.40*p.h],[-.40*p.l,1.24*p.h],[.12*p.l,1.32*p.h],[.48*p.l,.77*p.h],[.12*p.l,.94*p.h],[-.40*p.l,.78*p.h]];
  if(extra?.sail)dorsal=dorsal.map(([x,y])=>[x,y>p.h*.6?y*extra.sail:y]);
+ if(species===1)dorsal=[[-.80*p.l,.24*p.h],[-.52*p.l,.78*p.h],[-.20*p.l,1.10*p.h],[.15*p.l,1.13*p.h],[.46*p.l,.96*p.h],[.68*p.l,.65*p.h],[.15*p.l,.91*p.h],[-.52*p.l,.66*p.h]];
  if(k!==6)sculptFin(g,dorsal,finMat,species===1?0x244c91:finColors[k]);
  if(extra?.snout){const nose=mesh(new T.ConeGeometry(.12,extra.snout,4),main,g,p.l+extra.snout*.25,-p.h*.08,0);nose.rotation.z=-Math.PI/2;}
  const anal=[[-.72*p.l,-.28*p.h],[-.48*p.l,-1.08*p.h],[.10*p.l,-1.12*p.h],[.43*p.l,-.69*p.h],[.02*p.l,-.86*p.h],[-.40*p.l,-.71*p.h]];
@@ -2543,7 +2561,7 @@ function createFish(k,i){
  const eyeX=.66*p.l,eyeY=.21*p.h,es=anatomy[0];
  const stations=reefBodyStations[fishContourKinds[species]],eyeU=.83;
  const hi=stations.findIndex(row=>row[0]>=eyeU),lo=stations[hi-1],up=stations[hi],mix=(eyeU-lo[0])/(up[0]-lo[0]);
- const eyeZ=p.w*(lo[3]+(up[3]-lo[3])*mix)*.96;
+ const eyeZ=p.w*(species===1?.66:(lo[3]+(up[3]-lo[3])*mix)*.96);
  for(const side of [-1,1]){
   const socket=mesh(new T.SphereGeometry(.092*es,8,5),main,g,eyeX,eyeY,side*(eyeZ-.012));socket.scale.set(1,1,.36);
   const irisMaterial=mat([0xe5b65b,0xc8a95c,0xad8138,0xc6994a,0xc6a75a,0xcf9a62,0xba8657,0xdc8b42,0xa9684c,0xd1a34c,0xbb8a45,0xc08e54,0xe1a156,0x68adc6][k],.4);
