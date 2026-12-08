@@ -2347,16 +2347,16 @@ function fishShape(p,k){
  // Shared boundary rings keep the volumes connected without open seams.
  const stations=[];
  const sample=u=>{const i=source.findIndex(row=>row[0]>=u);if(i<=0)return source[0].slice();const a=source[i-1],b=source[i],t=(u-a[0])/(b[0]-a[0]);return a.map((v,j)=>v+(b[j]-v)*t);};
- const cuts=[0,.10,.23,.34,.43,.47,.51,.59,.67,.71,.75,.82,.90,.96,1];
+ const cuts=[0,.14,.32,.47,.59,.71,.83,.94,1];
  for(const u of cuts){
   const row=sample(u);row[0]=u;
   const segment=u<.47?0:u<.71?1:2;
   const boundary=u===.47||u===.71;
-  const scale=boundary?.985:segment===1?1.015:1;
-  row[1]*=scale;row[2]*=scale;row[3]*=boundary?.985:segment===1?1.02:1;
+  const scale=segment===1?1.015:1;
+  row[1]*=scale;row[2]*=scale;row[3]*=segment===1?1.02:1;
   stations.push(row);
  }
- const section=[[1,0],[.88,.42],[.56,.82],[.16,1],[-.24,.98],[-.65,.75],[-.90,.38],[-1,0],[-.90,-.38],[-.65,-.75],[-.24,-.98],[.16,-1],[.56,-.82],[.88,-.42],[1,0]];
+ const section=[[1,0],[.70,.70],[.12,1],[-.64,.72],[-1,0],[-.64,-.72],[.12,-1],[.70,-.70],[1,0]];
  const positions=[],uvs=[],indices=[],stride=section.length,sides=stride-1;
  for(const [u,d,b,w,c] of stations)for(let j=0;j<stride;j++){
   const [y,z]=section[j];positions.push((u*2-1)*p.l,(c+y*(y<0?b*.86:d))*p.h,z*w*p.w);uvs.push(u,j/sides);
@@ -2371,9 +2371,9 @@ function fishShape(p,k){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);
  // Three explicit geometry groups, retaining the same continuous skin and deformation.
  const facesPerRing=sides*6;
- geo.addGroup(0,5*facesPerRing,0);
- geo.addGroup(5*facesPerRing,4*facesPerRing,0);
- geo.addGroup(9*facesPerRing,indices.length-9*facesPerRing,0);
+ geo.addGroup(0,3*facesPerRing,0);
+ geo.addGroup(3*facesPerRing,2*facesPerRing,0);
+ geo.addGroup(5*facesPerRing,indices.length-5*facesPerRing,0);
  geo.computeVertexNormals();return geo;
 }
 
@@ -2464,10 +2464,10 @@ function fishSkin(k){
  x.restore();
  // A darker back and a light belly retain volume from either side.
  const shine=x.createLinearGradient(0,0,0,128);
- shine.addColorStop(0,'rgba(8,20,43,.26)');shine.addColorStop(.25,'rgba(255,255,255,.08)');shine.addColorStop(.5,'rgba(255,243,216,.26)');shine.addColorStop(.75,'rgba(255,255,255,.08)');shine.addColorStop(1,'rgba(8,20,43,.26)');
+ shine.addColorStop(0,'rgba(8,20,43,.12)');shine.addColorStop(.25,'rgba(255,255,255,0)');shine.addColorStop(.5,'rgba(255,243,216,.12)');shine.addColorStop(.75,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(8,20,43,.12)');
  x.fillStyle=shine;x.fillRect(0,0,256,128);
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=T.ClampToEdgeWrapping;
- return new T.MeshStandardMaterial({map:texture,roughness:.52,metalness:.03,side:T.DoubleSide});
+ return new T.MeshStandardMaterial({map:texture,roughness:.94,metalness:0,flatShading:true,side:T.FrontSide});
 }
 fishProfiles.push(...aquariaExtraFish.map(f=>({l:f.body[0],h:f.body[1],w:f.body[2],tail:f.body[3]})));
 const fishSkins=fishProfiles.map((_,k)=>fishSkin(k));
@@ -2478,7 +2478,7 @@ function sculptFin(parent,points,material,edgeColor,depth=0){
  for(let n=1;n<points.length;n++)shape.lineTo(points[n][0],points[n][1]);
  shape.closePath();
  const fin=mesh(new T.ShapeGeometry(shape),material,parent,0,0,depth);
- const rim=new T.LineLoop(new T.BufferGeometry().setFromPoints(points.map(p=>new T.Vector3(p[0],p[1],depth+.003))),new T.LineBasicMaterial({color:edgeColor,transparent:true,opacity:.4}));
+ const rim=new T.LineLoop(new T.BufferGeometry().setFromPoints(points.map(p=>new T.Vector3(p[0],p[1],depth+.003))),new T.LineBasicMaterial({color:edgeColor,transparent:true,opacity:.10}));
  parent.add(rim);
  const rays=[],origin=points[0];
  // Two straight rays per outer edge, batched into a single draw call.
@@ -2487,7 +2487,7 @@ function sculptFin(parent,points,material,edgeColor,depth=0){
   rays.push(origin[0],origin[1],depth+.008,a[0]+(b[0]-a[0])*mix,a[1]+(b[1]-a[1])*mix,depth+.008);
  }
  const rayGeo=new T.BufferGeometry();rayGeo.setAttribute('position',new T.Float32BufferAttribute(rays,3));
- parent.add(new T.LineSegments(rayGeo,new T.LineBasicMaterial({color:0xffedcf,transparent:true,opacity:.48})));
+ parent.add(new T.LineSegments(rayGeo,new T.LineBasicMaterial({color:0xffedcf,transparent:true,opacity:.09})));
  return fin;
 }
 function polygonRing(radius,thickness,segments=8,arc=Math.PI*2){
