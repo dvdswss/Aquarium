@@ -975,6 +975,16 @@ html,body{max-width:100%;overflow-x:hidden}
 #game #scene canvas{display:block!important;position:absolute!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;object-fit:fill!important;transform:none!important;filter:none!important;mix-blend-mode:normal!important;will-change:auto!important;z-index:0!important}
 #game #scene{overflow:hidden!important}
 </style><script>
+// Shared external anatomy: eye scale, tail spread, tail shape, snout length.
+const aquariaAnatomy=[
+ [.9,1,'round',0],[.72,1.15,'fork',0],[.72,1.05,'truncate',0],[.75,.9,'round',.12],
+ [1,.8,'round',0],[1.35,1.2,'fork',0],[.95,1.1,'round',0],[1.1,.75,'round',0],
+ [1,.65,'truncate',0],[.72,1.1,'truncate',0],[.72,1.1,'fork',.14],[1.4,1.1,'fork',0],
+ [.9,1,'round',0],[1,.65,'round',0],[.8,.85,'round',0],[.72,1.15,'truncate',0],
+ [1,1.1,'fork',0],[.9,.75,'round',0],[1.2,.75,'round',0],[1,.65,'truncate',0],
+ [.75,.9,'round',0],[1.15,.65,'round',0],[1.05,.8,'truncate',0],[1.1,1.25,'fork',0],
+ [.72,.85,'round',.32],[.7,1.15,'truncate',0],[1,.95,'fork',0],[.95,.85,'round',0]
+];
 // Locomotion parameters are artistic approximations of species-level tendencies.
 // hz, tail amplitude, pectoral amplitude, body flex, turn rate, acceleration.
 const aquariaSwimTraits=[
@@ -1261,7 +1271,7 @@ return (foraging?.11*Math.sin(t*.006+f.phase):0)+sway*posture;
 function drawNewSpecies(f,t,k){drawReefFish(f,t,k);}
 function fishDraw(f,t){drawReefFish(f,t,aquariaSpeciesKind(f.kind));}
 function drawReefFish(f,t,k){
- const extra=aquariaExtraFish[k-14];k=aquariaBehaviorKind(k);
+ const species=k,extra=aquariaExtraFish[k-14],anatomy=aquariaAnatomy[k];k=aquariaBehaviorKind(k);
  const C=ctx,phase=f.phase||0,dir=f.dir||1;
  const sizes=[.91,1.17,1.05,1.04,.79,.83,1.18,.78,.77,1.08,1.03,.82,.91,.73];
  const rest=(f.waitUntil||0)>t&&!(f.playUntil>t);
@@ -1287,17 +1297,17 @@ function drawReefFish(f,t,k){
  const thin=[4,7,8,13].includes(k),deep=[2,3,9,10].includes(k),tall=k===5;
  // Species-specific body depth: long gobies, lean clowns and naturally deep tangs.
  const half=extra?11*extra.body[1]/extra.body[0]:[4.9,5.7,6.8,6.6,3.4,5.2,4.8,3.5,2.9,6.5,5.8,5.0,4.9,2.4][k];
- const head=extra?.snout?12+extra.snout*18:k===8||k===13?15:k===10?14:12;
- const tailX=-11+beat*1.7,tailSpread=k===6?9:k===5?8:k===9?7:thin?4:5.8;
+ const head=12+anatomy[3]*18;
+ const tailX=-11+beat*1.7,tailSpread=(k===6?9:k===5?8:k===9?7:thin?4:5.8)*anatomy[1];
  // Flexible caudal peduncle and individually shaped caudal fin.
- const fork=[1,2,9,10,13].includes(k);
+ const fork=anatomy[2]==='fork';
  fin(fork?[[ -10,-1],[tailX-9,-tailSpread],[tailX-5,0],[tailX-9,tailSpread],[-10,1]]:
  [[-10,-1],[tailX-8,-tailSpread],[tailX-6,0],[tailX-8,tailSpread],[-10,1]],
  k===1?'#f3d44e':k===4?'#f5c856':k===8?'#d9586b':k===9?'#e7cb65':k===10?'#e8cc68':palette[0],null);
  // Correct tail color for each species.
  C.save();C.globalAlpha=.93;
  const tailColor=['#ed7838','#f4d84b','#f6d44b','#f2e9d7','#f4d06a','#f3ebdd','#c99586','#227bb4','#dc6376','#e9cc68','#ebcb62','#c4a0bb','#34363f','#24496c'][k];
- fin([[-10,-1],[tailX-8,-tailSpread],[tailX-5,0],[tailX-8,tailSpread],[-10,1]],tailColor);
+ fin([[-10,-1],[tailX-8,-tailSpread],[tailX-(fork?5:anatomy[2]==='round'?10:8),0],[tailX-8,tailSpread],[-10,1]],extra?'#'+extra.fin.toString(16).padStart(6,'0'):tailColor);
  C.restore();
  // Species-specific dorsal and anal fin silhouettes.
  if(k===6){
@@ -1370,8 +1380,8 @@ function drawReefFish(f,t,k){
  fin([[-2,0],[2+flap,2],[0+flap,half*.9],[-4,2]],k===6?'rgba(248,216,188,.65)':k===7?'rgba(59,219,203,.64)':'rgba(255,255,235,.28)');
  for(let j=0;j<4;j++)line(-1,1,flap+j*.6,3+j*.85,'rgba(255,255,255,.24)',.3);
  // Anatomically placed eye, operculum and small mouth.
- const ex=head-3,ey=-half*.25;
- ellipse(ex,ey,1.12,1.17,'#172538');ellipse(ex-.3,ey-.4,.32,.35,'#fff8e9');
+ const ex=9,ey=-half*.25,es=anatomy[0];
+ ellipse(ex,ey,1.24*es,1.28*es,palette[1]);ellipse(ex,ey,.92*es,.97*es,'#172538');ellipse(ex-.3*es,ey-.4*es,.25*es,.28*es,'#fff8e9');
  line(head-.6,.65,head+.35,.75,'rgba(27,35,49,.72)',.45);
  path(()=>{C.moveTo(head-6,-2);C.lineTo(head-8,0);C.lineTo(head-6,3)},null,'rgba(24,41,57,.32)',.5);
  C.restore();
@@ -2457,7 +2467,7 @@ const fishBodies=fishProfiles.map((p,k)=>fishShape(p,k));
 const eyeGeo=new T.OctahedronGeometry(.075,0);
 // Calm, storybook reef fish: Abyssrium-like proportions, original polygon-only meshes.
 function createFish(k,i){
- const species=k,extra=aquariaExtraFish[k-14];k=aquariaBehaviorKind(k);
+ const species=k,extra=aquariaExtraFish[k-14],anatomy=aquariaAnatomy[k];k=aquariaBehaviorKind(k);
  const g=new T.Group();scene.add(g);
  const p=fishProfiles[species],size=[.225,.248,.233,.225,.21,.203,.248,.205,.203,.235,.23,.21,.22,.19][k]*(.9+(i%4)*.035);
  const bases=[0xf28b32,0x236bdb,0xf4d72c,0xf9e8ad,0x9b50be,0xe9e2d4,0xa96e55,0x29988e,0xf7e8dc,0x7954bd,0xf3d447,0xe8d9bd,0x343949,0x1b3955];
@@ -2468,7 +2478,7 @@ function createFish(k,i){
  const swimmingBody=mesh(fishBodies[species].clone(),fishSkins[species],g);
  const swimmingBase=swimmingBody.geometry.attributes.position.array.slice();
  const tailPivot=new T.Group();tailPivot.position.set(-p.l+.035,0,0);g.add(tailPivot);
- const fork=[1,2,5,9,10,11].includes(k),tailHeight=[.32,.45,.46,.37,.30,.57,.42,.35,.24,.46,.44,.43,.32,.20][k];
+ const fork=anatomy[2]==='fork',tailHeight=[.32,.45,.46,.37,.30,.57,.42,.35,.24,.46,.44,.43,.32,.20][k]*anatomy[1];
  const tailPoints=fork?[[.03,.09],[-p.tail,tailHeight],[-p.tail*.65,.05],[-p.tail*.65,-.05],[-p.tail,-tailHeight],[.03,-.09]]:
  [[.03,.09],[-p.tail*.8,tailHeight],[-p.tail,tailHeight*.65],[-p.tail,-tailHeight*.65],[-p.tail*.8,-tailHeight],[.03,-.09]];
  sculptFin(tailPivot,tailPoints,finMat,finColors[k]);
@@ -2490,13 +2500,13 @@ function createFish(k,i){
  [[0,0],[-.19,.08],[-.43,-.09],[-.32,-.30],[-.10,-.19]];
  for(const [pivot,side] of [[finPivot,1],[oppositeFin,-1]]){sculptFin(pivot,wing,finMat,finColors[k]);pivot.rotation.y=side*(k===6?.70:.40);}
  // Small inset eyes sit on the actual narrowing forehead surface.
- const eyeX=.66*p.l,eyeY=.21*p.h,eyeZ=.76*p.w;
+ const eyeX=.66*p.l,eyeY=.21*p.h,eyeZ=.76*p.w,es=anatomy[0];
  for(const side of [-1,1]){
-  const socket=mesh(new T.SphereGeometry(.092,10,6),main,g,eyeX,eyeY,side*(eyeZ-.012));socket.scale.set(1,1,.36);
+  const socket=mesh(new T.SphereGeometry(.092*es,8,5),main,g,eyeX,eyeY,side*(eyeZ-.012));socket.scale.set(1,1,.36);
   const irisMaterial=mat([0xe5b65b,0xc8a95c,0xad8138,0xc6994a,0xc6a75a,0xcf9a62,0xba8657,0xdc8b42,0xa9684c,0xd1a34c,0xbb8a45,0xc08e54,0xe1a156,0x68adc6][k],.4);
-  const iris=mesh(new T.SphereGeometry(.073,10,6),irisMaterial,g,eyeX,eyeY,side*(eyeZ+.014));iris.scale.set(1,1,.32);
-  const pupil=mesh(new T.SphereGeometry(.047,10,6),dark,g,eyeX+.008,eyeY,side*(eyeZ+.035));pupil.scale.set(.85,1,.28);
-  const shine=mesh(new T.OctahedronGeometry(.016,0),ivory,g,eyeX+.021,eyeY+.020,side*(eyeZ+.049));
+  const iris=mesh(new T.SphereGeometry(.073*es,8,5),irisMaterial,g,eyeX,eyeY,side*(eyeZ+.014));iris.scale.set(1,1,.32);
+  const pupil=mesh(new T.SphereGeometry(.047*es,8,5),dark,g,eyeX+.008,eyeY,side*(eyeZ+.035));pupil.scale.set(.85,1,.28);
+  const shine=mesh(new T.OctahedronGeometry(.016*es,0),ivory,g,eyeX+.021,eyeY+.020,side*(eyeZ+.049));
   // Three straight segments suggest the gill without a ring stuck to the flank.
   const pts=[[.36,.38],[.29,.16],[.32,-.12],[.42,-.29]].map(([x,y])=>new T.Vector3(x*p.l,y*p.h,side*p.w*.94));
   g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:bases[k],transparent:true,opacity:.65})));
