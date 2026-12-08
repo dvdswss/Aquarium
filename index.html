@@ -136,7 +136,7 @@ function aquariaTryBreed(parent,now=Date.now()){
 }
 
 function aquariaInitLives(){
- if(Array.isArray(state.fishLives)){for(const f of state.fishLives)if(!f.id)f.id=crypto.randomUUID();return;}
+ if(Array.isArray(state.fishLives)){for(const f of state.fishLives){if(!f.id)f.id=crypto.randomUUID();if(typeof f.kind==='string'&&/^\d+$/.test(f.kind.trim()))f.kind=Number(f.kind);}state.virtual=state.fishLives.length;state.aquariaSpecies=state.fishLives.map(f=>f.kind);return;}
  const n=Math.min(38,Math.max(0,Number(state.virtual)||0));
  const purchased=Array.isArray(state.aquariaSpecies)?state.aquariaSpecies:[];
  state.fishLives=Array.from({length:n},(_,i)=>({kind:i>=n-purchased.length?(purchased[i-(n-purchased.length)]??i%14):i%14,born:Date.now(),id:crypto.randomUUID(),lifeDays:21+Math.floor(Math.random()*15)}));
@@ -323,7 +323,7 @@ const aquariaExtraFish=[
  {"name":"블루 데빌 담셀","price":210,"behavior":4,"body":[0.87,0.48,0.39,0.43],"color":"#3c80db","accent":"#8bc5ed","fin":3768270,"pattern":"sheen","description":"선명한 파란 몸의 작은 물고기. 바위 근처의 좁은 영역을 오가."},
  {"name":"레오파드 래스","price":820,"behavior":7,"body":[1.19,0.42,0.36,0.41],"color":"#80c5b8","accent":"#5c536c","fin":8435372,"pattern":"spots","description":"청록빛 몸의 짙은 점무늬. 바닥과 암초 가까이에서 작은 먹이를 찾듯 이동해."}
 ];
-function aquariaSpeciesKind(k){return Number.isInteger(k)&&k>=0&&k<aquariaFishCatalog.length?k:0;}
+function aquariaSpeciesKind(k){const n=typeof k==='string'&&/^\d+$/.test(k.trim())?Number(k):k;return Number.isInteger(n)&&n>=0&&n<aquariaFishCatalog.length?n:0;}
 function aquariaBehaviorKind(k){k=aquariaSpeciesKind(k);return aquariaExtraFish[k-14]?.behavior??k;}
 const aquariaFishCatalog=[['흰동가리',20],['블루탱',40],['옐로탱',65],['나비고기',100],['로열 그라마',150],['카디널피시',230],['라이언피시',350],['만다린피시',420],['파이어고비',460],['퍼플탱',500],['폭스페이스',540],['파자마 카디널',580],['블랙클라운',620],['네온고비',660],...aquariaExtraFish.map(f=>[f.name,f.price])];
 // Food groups: omnivore, algae grazer, plankton picker and carnivore.
@@ -762,8 +762,8 @@ function purchaseAquariaItem(i){
  if(state.coins<item[1])return alert('코인이 부족해! '+item[1]+' 코인이 필요해.');
  if(aquariaShopMode==='fish'){
   if(state.virtual>=38)return alert('최대 38마리까지 키울 수 있어.');
-  aquariaInitLives();state.coins-=item[1];state.virtual++;gainXP(10);aquariaMissionProgress('buy');
-  state.aquariaSpecies=state.aquariaSpecies||[];state.aquariaSpecies.push(i);aquariaInitLives();state.fishLives.push({kind:i,born:Date.now(),lifeDays:21+Math.floor(Math.random()*15)});
+  aquariaInitLives();state.coins-=item[1];
+  state.fishLives.push({kind:aquariaSpeciesKind(i),id:crypto.randomUUID(),born:Date.now(),lifeDays:21+Math.floor(Math.random()*15)});state.virtual=state.fishLives.length;state.aquariaSpecies=state.fishLives.map(f=>f.kind);gainXP(10);aquariaMissionProgress('buy');
  }else{
   state.coins-=item[1];if(item[1]===0)state.coins+=5;
   aquariaFeedHunger();const bonus=aquariaFoodBonus(item[3]);gainXP(item[2]+bonus);aquariaMissionProgress('feed');state.cleanliness=Math.max(0,(state.cleanliness??100)-3);
@@ -1185,7 +1185,7 @@ const count=Math.min(38,Math.max(0,Number(state.virtual)||0));
 const previous=new Map(fish.map(f=>[f.life,f]));const next=[];
 for(let i=0;i<count;i++){
  const life=state.fishLives[i],existing=previous.get(life);
- if(existing){next.push(existing);continue;}
+ if(existing){existing.kind=aquariaSpeciesKind(life.kind);next.push(existing);continue;}
  const parent=fish.find(f=>life.parents?.includes(f.life?.id));
  next.push({life,x:parent?parent.x+4:30+rand(i+12)*180,y:parent?parent.y+3:95+rand(i+44)*155,z:.55+rand(i+7)*.65,dir:i%2?1:-1,speed:.48+rand(i+23)*.30,phase:i*2.4,color:palette[i%palette.length],kind:life?.kind??i%14});
 }
@@ -2565,12 +2565,12 @@ function disposeAquariaFish(f){
 window.addEventListener('aquaria-dev-sync',()=>{syncDecorations();for(const f of fish)disposeAquariaFish(f);fish.length=0;syncFish()});
 function syncFish(){
  const count=Math.min(38,Math.max(0,Number(state.virtual)));
- if(fish.length===count&&fish.every((f,i)=>f.life===state.fishLives[i]))return;
+ if(fish.length===count&&fish.every((f,i)=>f.life===state.fishLives[i]&&f.k===aquariaSpeciesKind(state.fishLives[i]?.kind)))return;
  const previous=fish.splice(0),byLife=new Map(previous.map(f=>[f.life,f]));
  for(let i=0;i<count;i++){
   const life=state.fishLives[i],existing=byLife.get(life);
-  if(existing){fish.push(existing);byLife.delete(life);continue;}
-  const kind=Number.isInteger(life?.kind)?life.kind:0;createFish(aquariaSpeciesKind(kind),i);
+  if(existing&&existing.k===aquariaSpeciesKind(life.kind)){fish.push(existing);byLife.delete(life);continue;}
+  createFish(aquariaSpeciesKind(life?.kind),i);
  }
  for(const f of byLife.values())disposeAquariaFish(f);
 }
