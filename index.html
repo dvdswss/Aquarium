@@ -323,7 +323,8 @@ const aquariaExtraFish=[
  {"name":"블루 데빌 담셀","price":210,"behavior":4,"body":[0.87,0.48,0.39,0.43],"color":"#3c80db","accent":"#8bc5ed","fin":3768270,"pattern":"sheen","description":"선명한 파란 몸의 작은 물고기. 바위 근처의 좁은 영역을 오가."},
  {"name":"레오파드 래스","price":820,"behavior":7,"body":[1.19,0.42,0.36,0.41],"color":"#80c5b8","accent":"#5c536c","fin":8435372,"pattern":"spots","description":"청록빛 몸의 짙은 점무늬. 바닥과 암초 가까이에서 작은 먹이를 찾듯 이동해."}
 ];
-function aquariaBehaviorKind(k){return aquariaExtraFish[k-14]?.behavior??k;}
+function aquariaSpeciesKind(k){return Number.isInteger(k)&&k>=0&&k<aquariaFishCatalog.length?k:0;}
+function aquariaBehaviorKind(k){k=aquariaSpeciesKind(k);return aquariaExtraFish[k-14]?.behavior??k;}
 const aquariaFishCatalog=[['흰동가리',20],['블루탱',40],['옐로탱',65],['나비고기',100],['로열 그라마',150],['카디널피시',230],['라이언피시',350],['만다린피시',420],['파이어고비',460],['퍼플탱',500],['폭스페이스',540],['파자마 카디널',580],['블랙클라운',620],['네온고비',660],...aquariaExtraFish.map(f=>[f.name,f.price])];
 // Food groups: omnivore, algae grazer, plankton picker and carnivore.
 // Preferred food grants bonus XP based on the species actually owned.
@@ -980,7 +981,8 @@ const aquariaSwimTraits=[
  [2.6,.29,.34,.08,2.8,3.6], [3.2,.16,.32,.03,4.6,4.8]
 ];
 function aquariaSwimPose(f,k,dt,effort=1,rest=false){
- const q=aquariaSwimTraits[aquariaBehaviorKind(k)],drive=Math.max(0,Math.min(2.3,effort));
+ k=aquariaBehaviorKind(k);
+ const q=aquariaSwimTraits[k],drive=Math.max(0,Math.min(2.3,effort));
  f.strokePhase=(f.strokePhase??f.phase??0)+dt*.001*Math.PI*2*q[0]*(rest?.32:.65+drive*.45);
  // A slow envelope gives active swimmers a stroke-and-glide rhythm.
  const cruising=[0,1,2,3,4,9,10,12].includes(k)&&!rest&&drive<1.8;
@@ -1241,7 +1243,7 @@ return (foraging?.11*Math.sin(t*.006+f.phase):0)+sway*posture;
 /* AQUARIA species renderer v2 — individually sculpted silhouettes, continuous
    anatomical fins, organic markings and animated caudal/pectoral movement. */
 function drawNewSpecies(f,t,k){drawReefFish(f,t,k);}
-function fishDraw(f,t){drawReefFish(f,t,Math.max(0,Math.min(aquariaFishCatalog.length-1,f.kind||0)));}
+function fishDraw(f,t){drawReefFish(f,t,aquariaSpeciesKind(f.kind));}
 function drawReefFish(f,t,k){
  const extra=aquariaExtraFish[k-14];k=aquariaBehaviorKind(k);
  const C=ctx,phase=f.phase||0,dir=f.dir||1;
@@ -1268,7 +1270,7 @@ function drawReefFish(f,t,k){
  function fin(points,color,edge){path(()=>{C.moveTo(...points[0]);for(let i=1;i<points.length;i++){const p=points[i],n=points[(i+1)%points.length];C.lineTo(p[0],p[1]);}C.closePath()},color,edge,.4);}
  const thin=[4,7,8,13].includes(k),deep=[2,3,9,10].includes(k),tall=k===5;
  // Species-specific body depth: long gobies, lean clowns and naturally deep tangs.
- const half=[4.9,5.7,6.8,6.6,3.4,5.2,4.8,3.5,2.9,6.5,5.8,5.0,4.9,2.4][k];
+ const half=extra?11*extra.body[1]/extra.body[0]:[4.9,5.7,6.8,6.6,3.4,5.2,4.8,3.5,2.9,6.5,5.8,5.0,4.9,2.4][k];
  const head=extra?.snout?12+extra.snout*18:k===8||k===13?15:k===10?14:12;
  const tailX=-11+beat*1.7,tailSpread=k===6?9:k===5?8:k===9?7:thin?4:5.8;
  // Flexible caudal peduncle and individually shaped caudal fin.
@@ -1295,7 +1297,7 @@ function drawReefFish(f,t,k){
  }else{
   fin([[-9,-3],[-6,-half-2],[-2,-half-3.5],[3,-half-3],[9,-4]],palette[0],palette[2]);
   fin([[-7,3],[-3,half+2.8],[4,half+2.8],[9,3]],palette[2]);
-  if(extra?.sail)fin([[-9,-3],[-7,-half*2.1],[0,-half*2.35],[7,-half*1.7],[9,-4]],palette[0],palette[2]);
+  if(extra?.sail)fin([[-9,-3],[-7,-half*1.18*extra.sail],[0,-half*1.28*extra.sail],[7,-half*.94*extra.sail],[9,-4]],palette[0],palette[2]);
  }
  // Angular hand-built fish body with straight-edged contours.
  const bodyPath=()=>{C.moveTo(-11,0);C.lineTo(-9,-half*.75);C.lineTo(-3,-half);C.lineTo(3,-half*.96);C.lineTo(9,-half*.65);C.lineTo(head,0);C.lineTo(8,half*.72);C.lineTo(2,half);C.lineTo(-5,half*.9);C.lineTo(-11,0);C.closePath();};
@@ -2483,7 +2485,7 @@ function createFish(k,i){
   const pts=[[.36,.38],[.29,.16],[.32,-.12],[.42,-.29]].map(([x,y])=>new T.Vector3(x*p.l,y*p.h,side*p.w*.94));
   g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:bases[k],transparent:true,opacity:.65})));
  }
- if(k===3||k===10){const snout=mesh(new T.ConeGeometry(.075,.22,4),main,g,p.l+.035,-.05,0);snout.rotation.z=-Math.PI/2;}
+ if(!extra?.snout&&(k===3||k===10)){const snout=mesh(new T.ConeGeometry(.075,.22,4),main,g,p.l+.035,-.05,0);snout.rotation.z=-Math.PI/2;}
  const mouth=mesh(new T.BoxGeometry(.025,.018,p.w*.22),dark,g,p.l+.008,-.07*p.h,0);
  // Paired belly fins sit beneath the shoulder; all edges remain polygonal.
  if(k!==5&&k!==11)for(const side of [-1,1]){
@@ -2515,7 +2517,13 @@ function createFish(k,i){
   swimSpeed:([.00078,.00115,.00102,.00076,.00094,.00048,.00043,.00085,.0011,.00095,.0009,.0007,.0008,.0012][k]||.0008),
   lastSwim:0,behavior:'explore',behaviorUntil:0,burstUntil:0,seed:i*17.13});
 }
-window.addEventListener('aquaria-dev-sync',()=>{syncDecorations();for(const f of fish){scene.remove(f.g);f.body.geometry.dispose()}fish.length=0;syncFish()});
+function disposeAquariaFish(f){
+ scene.remove(f.g);
+ const geometries=new Set(),materials=new Set();
+ f.g.traverse(o=>{if(o.geometry&&o.geometry!==eyeGeo&&!fishBodies.includes(o.geometry))geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m&&!fishSkins.includes(m))materials.add(m);});
+ geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+}
+window.addEventListener('aquaria-dev-sync',()=>{syncDecorations();for(const f of fish)disposeAquariaFish(f);fish.length=0;syncFish()});
 function syncFish(){
  const count=Math.min(38,Math.max(0,Number(state.virtual)));
  if(fish.length===count&&fish.every((f,i)=>f.life===state.fishLives[i]))return;
@@ -2523,9 +2531,9 @@ function syncFish(){
  for(let i=0;i<count;i++){
   const life=state.fishLives[i],existing=byLife.get(life);
   if(existing){fish.push(existing);byLife.delete(life);continue;}
-  const kind=Number.isInteger(life?.kind)?life.kind:0;createFish(Math.max(0,Math.min(aquariaFishCatalog.length-1,kind)),i);
+  const kind=Number.isInteger(life?.kind)?life.kind:0;createFish(aquariaSpeciesKind(kind),i);
  }
- for(const f of byLife.values()){scene.remove(f.g);f.body.geometry.dispose();}
+ for(const f of byLife.values())disposeAquariaFish(f);
 }
 
 syncFish();
