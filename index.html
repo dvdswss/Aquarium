@@ -2309,7 +2309,7 @@ for(let i=0;i<20;i++){
 }
 // Sculpted species-specific silhouettes, smooth tapered bodies and curved membrane fins.
 const fishProfiles=[
- {l:1.02,h:.51,w:.46,tail:.52}, {l:1.08,h:.68,w:.57,tail:.62},
+ {l:1.02,h:.51,w:.46,tail:.52}, {l:1.18,h:.64,w:.30,tail:.52},
  {l:.96,h:.76,w:.61,tail:.52}, {l:.83,h:.80,w:.64,tail:.46},
  {l:1.12,h:.38,w:.36,tail:.46}, {l:.79,h:.55,w:.48,tail:.53},
  {l:1.08,h:.48,w:.47,tail:.60}, {l:.88,h:.39,w:.38,tail:.47},
@@ -2352,8 +2352,8 @@ function fishShape(p,k){
   const row=sample(u);row[0]=u;
   const segment=u<.47?0:u<.71?1:2;
   const boundary=u===.47||u===.71;
-  const scale=boundary?.86:segment===1?1.10:segment===2?1.04:1;
-  row[1]*=scale;row[2]*=scale;row[3]*=boundary?.82:segment===1?1.12:1.04;
+  const scale=boundary?.985:segment===1?1.015:1;
+  row[1]*=scale;row[2]*=scale;row[3]*=boundary?.985:segment===1?1.02:1;
   stations.push(row);
  }
  const section=[[1,0],[.88,.42],[.56,.82],[.16,1],[-.24,.98],[-.65,.75],[-.90,.38],[-1,0],[-.90,-.38],[-.65,-.75],[-.24,-.98],[.16,-1],[.56,-.82],[.88,-.42],[1,0]];
@@ -2397,8 +2397,10 @@ function fishSkin(k){
    x.fillStyle='#fff5e6';x.fillRect(u-6,0,24,128);
   }
  }else if(k===1){
-  x.fillStyle='#14285b';x.beginPath();x.moveTo(16,65);x.bezierCurveTo(65,8,166,20,222,64);x.bezierCurveTo(152,49,89,111,16,65);x.fill();
-  x.strokeStyle='#6ab4eb';x.lineWidth=5;x.beginPath();x.moveTo(28,70);x.quadraticCurveTo(124,106,218,64);x.stroke();
+  // UV side centers are at v=.25 and .75; paint both flanks.
+  for(const cy of [32,96]){
+   x.fillStyle='#111e39';x.beginPath();x.moveTo(18,cy);x.lineTo(55,cy-17);x.lineTo(135,cy-22);x.lineTo(205,cy-13);x.lineTo(225,cy);x.lineTo(192,cy+5);x.lineTo(132,cy-7);x.lineTo(76,cy+8);x.lineTo(32,cy+9);x.closePath();x.fill();
+  }
  }else if(k===2){
   x.fillStyle='#f9e36e';x.fillRect(0,0,256,14);x.fillRect(0,114,256,14);
  }else if(k===3){
@@ -2516,9 +2518,10 @@ function createFish(k,i){
  const swimmingBase=swimmingBody.geometry.attributes.position.array.slice();
  const tailPivot=new T.Group();tailPivot.position.set(-p.l+.035,0,0);g.add(tailPivot);
  const fork=anatomy[2]==='fork',tailHeight=[.32,.45,.46,.37,.30,.57,.42,.35,.24,.46,.44,.43,.32,.20][k]*anatomy[1];
- const tailPoints=fork?[[.03,.09],[-p.tail,tailHeight],[-p.tail*.65,.05],[-p.tail*.65,-.05],[-p.tail,-tailHeight],[.03,-.09]]:
+ const tailPoints=species===1?[[.03,.08],[-p.tail*.9,tailHeight*.72],[-p.tail,.05],[-p.tail*.9,-tailHeight*.72],[.03,-.08]]:fork?[[.03,.09],[-p.tail,tailHeight],[-p.tail*.65,.05],[-p.tail*.65,-.05],[-p.tail,-tailHeight],[.03,-.09]]:
  [[.03,.09],[-p.tail*.8,tailHeight],[-p.tail,tailHeight*.65],[-p.tail,-tailHeight*.65],[-p.tail*.8,-tailHeight],[.03,-.09]];
- sculptFin(tailPivot,tailPoints,finMat,finColors[k]);
+ sculptFin(tailPivot,tailPoints,species===1?finMat.clone():finMat,finColors[k]);
+ if(species===1){finMat.color.setHex(0x244c91);}
  // Dorsal membranes follow the body's upper ridge instead of crossing the belly.
  const longFin=[0,1,2,3,9,10,12].includes(k);
  let dorsal;
@@ -2527,15 +2530,15 @@ function createFish(k,i){
  else if(k===8)dorsal=[[-.67*p.l,.47*p.h],[-.32*p.l,.84*p.h],[.12*p.l,.98*p.h],[.22*p.l,3.25*p.h],[.40*p.l,.87*p.h],[.07*p.l,.91*p.h],[-.42*p.l,.70*p.h]];
  else dorsal=[[-.72*p.l,.40*p.h],[-.40*p.l,1.24*p.h],[.12*p.l,1.32*p.h],[.48*p.l,.77*p.h],[.12*p.l,.94*p.h],[-.40*p.l,.78*p.h]];
  if(extra?.sail)dorsal=dorsal.map(([x,y])=>[x,y>p.h*.6?y*extra.sail:y]);
- if(k!==6)sculptFin(g,dorsal,finMat,finColors[k]);
+ if(k!==6)sculptFin(g,dorsal,finMat,species===1?0x244c91:finColors[k]);
  if(extra?.snout){const nose=mesh(new T.ConeGeometry(.12,extra.snout,4),main,g,p.l+extra.snout*.25,-p.h*.08,0);nose.rotation.z=-Math.PI/2;}
  const anal=[[-.72*p.l,-.28*p.h],[-.48*p.l,-1.08*p.h],[.10*p.l,-1.12*p.h],[.43*p.l,-.69*p.h],[.02*p.l,-.86*p.h],[-.40*p.l,-.71*p.h]];
- sculptFin(g,anal,finMat,finColors[k]);
+ sculptFin(g,anal,finMat,species===1?0x244c91:finColors[k]);
  const finPivot=new T.Group(),oppositeFin=new T.Group();
  finPivot.position.set(.18*p.l,-.12*p.h,p.w*.95);oppositeFin.position.set(.18*p.l,-.12*p.h,-p.w*.95);g.add(finPivot,oppositeFin);
  const wing=k===6?[[0,0],[-.20,.25],[-.65,.33],[-1.02,.08],[-.98,-.30],[-.72,-.65],[-.25,-.48]]:
  [[0,0],[-.19,.08],[-.43,-.09],[-.32,-.30],[-.10,-.19]];
- for(const [pivot,side] of [[finPivot,1],[oppositeFin,-1]]){sculptFin(pivot,wing,finMat,finColors[k]);pivot.rotation.y=side*(k===6?.70:.40);}
+ for(const [pivot,side] of [[finPivot,1],[oppositeFin,-1]]){sculptFin(pivot,wing,finMat,species===1?0x244c91:finColors[k]);pivot.rotation.y=side*(k===6?.70:.40);}
  // Small inset eyes sit on the actual narrowing forehead surface.
  const eyeX=.66*p.l,eyeY=.21*p.h,es=anatomy[0];
  const stations=reefBodyStations[fishContourKinds[species]],eyeU=.83;
