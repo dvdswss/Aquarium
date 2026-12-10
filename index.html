@@ -2428,13 +2428,14 @@ const reefBodyStations={
  fox:[[0,.12,.12,.14,0],[.15,.32,.29,.31,0],[.34,.83,.79,.73,0],[.52,1,.96,1,0],[.70,.89,.78,.90,0],[.82,.61,.48,.64,0],[.94,.23,.19,.30,-.09],[1,.10,.10,.19,-.12]]
 };
 function blueTangBody(p){
- // Hand-authored lateral silhouette, with a narrow caudal peduncle and blunt head.
+ // Continuous low-poly volumes: tail neck, deep abdomen/chest and a small blunt head.
  const rings=[
- [-1,.10,-.10,.12],[-.79,.27,-.25,.30],[-.52,.73,-.70,.72],
- [-.20,.96,-.91,.96],[.15,1,-.95,1],[.46,.85,-.77,.86],
- [.72,.59,-.49,.62],[.90,.30,-.29,.39],[1,.12,-.15,.23]
+ [-1,.11,-.09,.25],[-.82,.19,-.15,.43],[-.64,.73,-.70,.74],
+ [-.40,1.11,-1.04,.99],[-.12,1.17,-1.11,1.10],[.22,1.13,-1.06,1.13],
+ [.47,.99,-.89,1.02],[.65,.73,-.68,.81],[.82,.42,-.46,.59],
+ [.95,.24,-.32,.42],[1,.12,-.22,.29]
  ];
- const section=[[1,0],[.65,.76],[0,1],[-.65,.76],[-1,0],[-.65,-.76],[0,-1],[.65,-.76],[1,0]];
+ const section=[[1,0],[.68,.78],[0,1],[-.68,.78],[-1,0],[-.68,-.78],[0,-1],[.68,-.78],[1,0]];
  const pos=[],uv=[],idx=[],stride=section.length;
  for(const [x,top,bottom,w] of rings)for(let j=0;j<stride;j++){
   const [y,z]=section[j];pos.push(x*p.l,(y>=0?y*top:-y*bottom)*p.h,z*w*p.w);uv.push((x+1)/2,j/8);
@@ -2500,10 +2501,16 @@ function fishSkin(k){
    x.fillStyle='#fff5e6';x.fillRect(u-6,0,24,128);
   }
  }else if(k===1){
-  // UV side centers are at v=.25 and .75; paint both flanks.
-  for(const cy of [32,96]){
-   x.fillStyle='#111e39';x.beginPath();x.moveTo(18,cy);x.lineTo(55,cy-17);x.lineTo(135,cy-22);x.lineTo(205,cy-13);x.lineTo(225,cy);x.lineTo(192,cy+5);x.lineTo(132,cy-7);x.lineTo(76,cy+8);x.lineTo(32,cy+9);x.closePath();x.fill();
+  // Two flat inks, no scale texture, mirrored across the two flanks.
+  x.fillStyle='#4397e4';x.fillRect(0,0,256,128);
+  for(const [cy,sign] of [[32,-1],[96,1]]){
+   const mark=[[16,0],[56,11],[118,17],[172,15],[207,5],[194,-4],[169,-1],[143,7],[104,6],[76,-4],[39,-7]];
+   x.fillStyle='#152d54';x.beginPath();
+   mark.forEach(([u,v],i)=>{if(i)x.lineTo(u,cy+sign*v);else x.moveTo(u,cy+sign*v);});
+   x.closePath();x.fill();
   }
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+  return new T.MeshStandardMaterial({map:texture,roughness:1,metalness:0,flatShading:true,side:T.FrontSide});
  }else if(k===2){
   x.fillStyle='#f9e36e';x.fillRect(0,0,256,14);x.fillRect(0,114,256,14);
  }else if(k===3){
@@ -2576,11 +2583,12 @@ fishProfiles.push(...aquariaExtraFish.map(f=>({l:f.body[0],h:f.body[1],w:f.body[
 const fishSkins=fishProfiles.map((_,k)=>fishSkin(k));
 // Curved fin membranes with individual rays and delicate dark edging.
 // Polygon-only fins: straight edges and straight fin rays.
-function sculptFin(parent,points,material,edgeColor,depth=0){
+function sculptFin(parent,points,material,edgeColor,depth=0,plain=false){
  const shape=new T.Shape();shape.moveTo(points[0][0],points[0][1]);
  for(let n=1;n<points.length;n++)shape.lineTo(points[n][0],points[n][1]);
  shape.closePath();
  const fin=mesh(new T.ShapeGeometry(shape),material,parent,0,0,depth);
+ if(plain)return fin;
  const rim=new T.LineLoop(new T.BufferGeometry().setFromPoints(points.map(p=>new T.Vector3(p[0],p[1],depth+.003))),new T.LineBasicMaterial({color:edgeColor,transparent:true,opacity:.10}));
  parent.add(rim);
  const rays=[],origin=points[0];
@@ -2621,10 +2629,10 @@ function createFish(k,i){
  const swimmingBase=swimmingBody.geometry.attributes.position.array.slice();
  const tailPivot=new T.Group();tailPivot.position.set(-p.l+.035,0,0);g.add(tailPivot);
  const fork=anatomy[2]==='fork',tailHeight=[.32,.45,.46,.37,.30,.57,.42,.35,.24,.46,.44,.43,.32,.20][k]*anatomy[1];
- const tailPoints=species===1?[[.03,.08],[-p.tail*.9,tailHeight*.72],[-p.tail,.05],[-p.tail*.9,-tailHeight*.72],[.03,-.08]]:fork?[[.03,.09],[-p.tail,tailHeight],[-p.tail*.65,.05],[-p.tail*.65,-.05],[-p.tail,-tailHeight],[.03,-.09]]:
+ const tailPoints=species===1?[[.07,.078],[-p.tail*.45,tailHeight*.60],[-p.tail,tailHeight*.88],[-p.tail*.93,-tailHeight*.82],[-p.tail*.45,-tailHeight*.57],[.07,-.067]]:fork?[[.03,.09],[-p.tail,tailHeight],[-p.tail*.65,.05],[-p.tail*.65,-.05],[-p.tail,-tailHeight],[.03,-.09]]:
  [[.03,.09],[-p.tail*.8,tailHeight],[-p.tail,tailHeight*.65],[-p.tail,-tailHeight*.65],[-p.tail*.8,-tailHeight],[.03,-.09]];
- sculptFin(tailPivot,tailPoints,species===1?finMat.clone():finMat,finColors[k]);
- if(species===1){finMat.color.setHex(0x244c91);}
+ sculptFin(tailPivot,tailPoints,species===1?finMat.clone():finMat,finColors[k],0,species===1);
+ if(species===1){finMat.color.setHex(0x152d54);}
  // Dorsal membranes follow the body's upper ridge instead of crossing the belly.
  const longFin=[0,1,2,3,9,10,12].includes(k);
  let dorsal;
@@ -2633,30 +2641,30 @@ function createFish(k,i){
  else if(k===8)dorsal=[[-.67*p.l,.47*p.h],[-.32*p.l,.84*p.h],[.12*p.l,.98*p.h],[.22*p.l,3.25*p.h],[.40*p.l,.87*p.h],[.07*p.l,.91*p.h],[-.42*p.l,.70*p.h]];
  else dorsal=[[-.72*p.l,.40*p.h],[-.40*p.l,1.24*p.h],[.12*p.l,1.32*p.h],[.48*p.l,.77*p.h],[.12*p.l,.94*p.h],[-.40*p.l,.78*p.h]];
  if(extra?.sail)dorsal=dorsal.map(([x,y])=>[x,y>p.h*.6?y*extra.sail:y]);
- if(species===1)dorsal=[[-.80*p.l,.24*p.h],[-.52*p.l,.78*p.h],[-.20*p.l,1.10*p.h],[.15*p.l,1.13*p.h],[.46*p.l,.96*p.h],[.68*p.l,.65*p.h],[.15*p.l,.91*p.h],[-.52*p.l,.66*p.h]];
- if(k!==6)sculptFin(g,dorsal,finMat,species===1?0x244c91:finColors[k]);
+ if(species===1)dorsal=[[-.79*p.l,.16*p.h],[-.52*p.l,1.02*p.h],[-.31*p.l,1.32*p.h],[.11*p.l,1.35*p.h],[.48*p.l,1.12*p.h],[.63*p.l,.81*p.h],[.14*p.l,.83*p.h],[-.43*p.l,.69*p.h]];
+ if(k!==6)sculptFin(g,dorsal,finMat,finColors[k],0,species===1);
  if(extra?.snout){const nose=mesh(new T.ConeGeometry(.12,extra.snout,4),main,g,p.l+extra.snout*.25,-p.h*.08,0);nose.rotation.z=-Math.PI/2;}
- const anal=[[-.72*p.l,-.28*p.h],[-.48*p.l,-1.08*p.h],[.10*p.l,-1.12*p.h],[.43*p.l,-.69*p.h],[.02*p.l,-.86*p.h],[-.40*p.l,-.71*p.h]];
- sculptFin(g,anal,finMat,species===1?0x244c91:finColors[k]);
+ const anal=species===1?[[-.78*p.l,-.16*p.h],[-.55*p.l,-.99*p.h],[-.32*p.l,-1.18*p.h],[.08*p.l,-1.23*p.h],[.42*p.l,-.94*p.h],[.11*p.l,-.71*p.h],[-.47*p.l,-.65*p.h]]:[[-.72*p.l,-.28*p.h],[-.48*p.l,-1.08*p.h],[.10*p.l,-1.12*p.h],[.43*p.l,-.69*p.h],[.02*p.l,-.86*p.h],[-.40*p.l,-.71*p.h]];
+ sculptFin(g,anal,finMat,finColors[k],0,species===1);
  const finPivot=new T.Group(),oppositeFin=new T.Group();
  finPivot.position.set(.18*p.l,-.12*p.h,p.w*.95);oppositeFin.position.set(.18*p.l,-.12*p.h,-p.w*.95);g.add(finPivot,oppositeFin);
  const wing=k===6?[[0,0],[-.20,.25],[-.65,.33],[-1.02,.08],[-.98,-.30],[-.72,-.65],[-.25,-.48]]:
  [[0,0],[-.19,.08],[-.43,-.09],[-.32,-.30],[-.10,-.19]];
- for(const [pivot,side] of [[finPivot,1],[oppositeFin,-1]]){sculptFin(pivot,wing,finMat,species===1?0x244c91:finColors[k]);pivot.rotation.y=side*(k===6?.70:.40);}
+ for(const [pivot,side] of [[finPivot,1],[oppositeFin,-1]]){sculptFin(pivot,wing,finMat,finColors[k],0,species===1);pivot.rotation.y=side*(k===6?.70:.40);}
  // Small inset eyes sit on the actual narrowing forehead surface.
- const eyeX=.66*p.l,eyeY=.21*p.h,es=anatomy[0];
+ const eyeX=(species===1?.72:.66)*p.l,eyeY=(species===1?.19:.21)*p.h,es=anatomy[0];
  const stations=reefBodyStations[fishContourKinds[species]],eyeU=.83;
  const hi=stations.findIndex(row=>row[0]>=eyeU),lo=stations[hi-1],up=stations[hi],mix=(eyeU-lo[0])/(up[0]-lo[0]);
- const eyeZ=p.w*(species===1?.66:(lo[3]+(up[3]-lo[3])*mix)*.96);
+ const eyeZ=p.w*(species===1?.70:(lo[3]+(up[3]-lo[3])*mix)*.96);
  for(const side of [-1,1]){
   const socket=mesh(new T.SphereGeometry(.092*es,8,5),main,g,eyeX,eyeY,side*(eyeZ-.012));socket.scale.set(1,1,.36);
-  const irisMaterial=mat([0xe5b65b,0xc8a95c,0xad8138,0xc6994a,0xc6a75a,0xcf9a62,0xba8657,0xdc8b42,0xa9684c,0xd1a34c,0xbb8a45,0xc08e54,0xe1a156,0x68adc6][k],.4);
+  const irisMaterial=mat(species===1?0x152d54:[0xe5b65b,0xc8a95c,0xad8138,0xc6994a,0xc6a75a,0xcf9a62,0xba8657,0xdc8b42,0xa9684c,0xd1a34c,0xbb8a45,0xc08e54,0xe1a156,0x68adc6][k],.4);
   const iris=mesh(new T.SphereGeometry(.073*es,8,5),irisMaterial,g,eyeX,eyeY,side*(eyeZ+.014));iris.scale.set(1,1,.32);
   const pupil=mesh(new T.SphereGeometry(.047*es,8,5),dark,g,eyeX+.008,eyeY,side*(eyeZ+.035));pupil.scale.set(.85,1,.28);
   const shine=mesh(new T.OctahedronGeometry(.016*es,0),ivory,g,eyeX+.021,eyeY+.020,side*(eyeZ+.049));
   // Three straight segments suggest the gill without a ring stuck to the flank.
   const pts=[[.36,.38],[.29,.16],[.32,-.12],[.42,-.29]].map(([x,y])=>new T.Vector3(x*p.l,y*p.h,side*p.w*.94));
-  g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:bases[k],transparent:true,opacity:.65})));
+  if(species!==1)g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:bases[k],transparent:true,opacity:.65})));
  }
  if(!extra?.snout&&(k===3||k===10)){const snout=mesh(new T.ConeGeometry(.075,.22,4),main,g,p.l+.035,-.05,0);snout.rotation.z=-Math.PI/2;}
  const mouth=mesh(new T.BoxGeometry(.025,.018,p.w*.22),dark,g,p.l+.008,-.07*p.h,0);
