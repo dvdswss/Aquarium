@@ -1853,12 +1853,98 @@ async function load(){
  }
  throw error||new Error('3D module unavailable');
 }
+// Use the same animated meshes and camera when the browser has no WebGL.
+function makeCanvas3DRenderer(T, objects){
+ const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{alpha:false});
+ if(!ctx)throw new Error('Canvas 2D unavailable');
+ canvas.dataset.aquariaRenderer='canvas';
+ const sample=new WeakMap(), color=new T.Color(), v=new T.Vector3(), m=new T.Matrix4(), rgb=new T.Color();
+ let width=0,height=0,nextFrame=0;
+ function texturePixels(map){
+  if(!map)return null;
+  if(!sample.has(map)){
+   const im=map.image, c=im?.getContext?.('2d');
+   let entry=null;
+   if(c&&im.width&&im.height){
+    try{entry={width:im.width,height:im.height,data:c.getImageData(0,0,im.width,im.height).data};}catch{}
+   }
+   sample.set(map,entry);
+  }
+  return sample.get(map);
+ }
+ return {domElement:canvas,
+  setSize(w,h){
+   if(w===width&&h===height)return;
+   width=w;height=h; canvas.width=Math.round(w);canvas.height=Math.round(h);
+   canvas.style.width=w+'px';canvas.style.height=h+'px';nextFrame=0;
+  },
+  render(scene,camera){
+   const now=performance.now();
+   if(!width||!height||now<nextFrame)return;
+   nextFrame=now+33;
+   scene.updateMatrixWorld();camera.updateMatrixWorld();
+   const viewProjection=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+   const triangles=[];
+   for(const root of objects()){
+    if(!root?.visible)continue;
+    root.traverseVisible(o=>{
+     if(!o.isMesh||Array.isArray(o.material)||!o.material?.visible)return;
+     const pos=o.geometry.attributes.position, uv=o.geometry.attributes.uv, index=o.geometry.index;
+     if(!pos||pos.count>2500)return;
+     m.multiplyMatrices(viewProjection,o.matrixWorld);
+     const point=new Float32Array(pos.count*3);
+     for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i).applyMatrix4(m);
+      point[i*3]=(v.x+1)*width*.5;point[i*3+1]=(1-v.y)*height*.5;point[i*3+2]=v.z;
+     }
+     const material=o.material, tex=uv&&texturePixels(material.map);
+     const base=material.color||color.setHex(0x9cc7cf);base.getRGB(rgb,T.SRGBColorSpace);
+     const n=index?index.count:pos.count;
+     for(let i=0;i+2<n;i+=3){
+      const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
+      const ia=a*3,ib=b*3,ic=c*3;
+      const ax=point[ia],ay=point[ia+1],az=point[ia+2],bx=point[ib],by=point[ib+1],bz=point[ib+2],cx=point[ic],cy=point[ic+1],cz=point[ic+2];
+      if(az< -1||az>1||bz< -1||bz>1||cz< -1||cz>1||Math.max(ax,bx,cx)<0||Math.min(ax,bx,cx)>width||Math.max(ay,by,cy)<0||Math.min(ay,by,cy)>height)continue;
+      const cross=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+      if(!Number.isFinite(cross)||Math.abs(cross)<.06||(material.side===T.FrontSide&&cross>0)||(material.side===T.BackSide&&cross<0))continue;
+      let r=rgb.r*255,g=rgb.g*255,bv=rgb.b*255,alpha=material.opacity;
+      if(tex){
+       const u=(uv.getX(a)+uv.getX(b)+uv.getX(c))/3, vv=(uv.getY(a)+uv.getY(b)+uv.getY(c))/3;
+       const x=Math.max(0,Math.min(tex.width-1,Math.floor(u*tex.width)));
+       const y=Math.max(0,Math.min(tex.height-1,Math.floor((material.map.flipY?1-vv:vv)*tex.height)));
+       const j=(y*tex.width+x)*4;
+       r*=tex.data[j]/255;g*=tex.data[j+1]/255;bv*=tex.data[j+2]/255;alpha*=tex.data[j+3]/255;
+      }
+      if(alpha<.03)continue;
+      const depth=(az+bz+cz)/3;
+      const shade=Math.max(.76,Math.min(1.12,.94-(by-ay)*.010));
+      triangles.push({ax,ay,bx,by,cx,cy,depth,fill:'rgba('+Math.min(255,Math.round(r*shade))+','+Math.min(255,Math.round(g*shade))+','+Math.min(255,Math.round(bv*shade))+','+alpha+')'});
+     }
+    });
+   }
+   triangles.sort((a,b)=>b.depth-a.depth);
+   const water=ctx.createLinearGradient(0,0,0,height);
+   water.addColorStop(0,'#528d9b');water.addColorStop(.44,'#214b60');water.addColorStop(1,'#122f44');
+   ctx.fillStyle=water;ctx.fillRect(0,0,width,height);
+   ctx.fillStyle='#334e66';ctx.beginPath();ctx.moveTo(0,height*.91);ctx.lineTo(width*.34,height*.85);
+   ctx.lineTo(width*.67,height*.88);ctx.lineTo(width,height*.84);ctx.lineTo(width,height);ctx.lineTo(0,height);ctx.fill();
+   for(const t of triangles){
+    ctx.fillStyle=t.fill;ctx.beginPath();ctx.moveTo(t.ax,t.ay);ctx.lineTo(t.bx,t.by);ctx.lineTo(t.cx,t.cy);ctx.closePath();ctx.fill();
+   }
+  }};
+}
 function build(){
 const T=window.THREE;
 scene=new T.Scene();scene.background=new T.Color(0x18384b);scene.fog=new T.Fog(0x18384b,20,36);
 camera=new T.PerspectiveCamera(54,1,.1,90);
-renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'default'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
+try{
+ renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'default'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
+}catch(error){
+ renderer=makeCanvas3DRenderer(T,()=>[...fish.map(f=>f.g),decorRoot,...foodParticles.filter(p=>!p.eaten).map(p=>p.mesh)]);
+ hint.textContent='경량 3D · 드래그: 회전 · 두 손가락: 확대';
+ console.info('AQUARIA: lightweight Canvas 3D is active.');
+}
 layer.insertBefore(renderer.domElement,hint);
 scene.add(new T.HemisphereLight(0xafdedd,0x163a46,1.65));
 const light=new T.DirectionalLight(0xd6f2ef,1.55);light.position.set(-4,13,5);scene.add(light);
