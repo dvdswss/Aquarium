@@ -2444,22 +2444,96 @@ function blueTangBody(p){
  for(const end of [0,rings.length-1]){const cap=pos.length/3;pos.push(rings[end][0]*p.l,0,0);uv.push((rings[end][0]+1)/2,.5);for(let j=0;j<8;j++){const a=end*stride+j;idx.push(...(end?[cap,a,a+1]:[cap,a+1,a]));}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return geo;
 }
+// Species-indexed 3D art only. Blue Tang stays on its approved dedicated model.
+const reefArt=[
+[1.03,1.05,1.03,0.56,0,0,"ef8b47","fff1dc","453247","clown"],
+null,
+[0.9,1.19,0.8,0.46,1,3,"f5d648","cda633","ffe67a","none"],
+[0.94,1.17,0.84,0.48,1,1,"fff1d0","28324a","f4c951","mask"],
+[1.07,1.06,1.01,0.62,2,0,"efc950","8956ad","e9ae49","front"],
+[0.99,1.06,0.88,0.54,4,2,"e5dece","34394b","ccbea9","bars"],
+[1.05,1.16,1.02,0.7,7,1,"ae6954","ffe3ba","b8765d","lion"],
+[1.07,1.15,1.13,0.69,2,0,"51ada0","ec9c52","357f8a","wave"],
+[1.15,1.12,0.86,0.65,5,1,"fff0d8","d95959","e27968","rear"],
+[0.94,1.13,0.78,0.48,1,3,"9167c1","5d427e","f0d355","none"],
+[1.14,1.08,0.9,0.48,1,2,"f2c846","283243","e5ae44","fox"],
+[0.97,1.17,0.87,0.57,4,2,"d6d795","3f454c","c06e57","pajama"],
+[1.03,1.1,1.04,0.57,0,0,"373a4e","f6eedb","e99859","clown"],
+[1.16,1.06,0.87,0.61,3,0,"405872","62d4ee","5083a2","neon"],
+[0.93,1.13,0.91,0.56,2,1,"ee7746","3e364e","6178a6","bars"],
+[0.98,1.11,0.79,0.48,1,3,"80c6df","273953","ede366","mask"],
+[0.95,1.07,0.83,0.57,0,2,"76d1b9","4fa69b","a0ddc2","none"],
+[1.18,0.92,0.92,0.6,3,1,"ab6199","f1ac72","67a398","six"],
+[1.06,1.2,1.18,0.72,4,0,"e4c967","75b5ba","dbaa61","spots"],
+[1.14,1.08,0.91,0.66,5,1,"f1e1da","a162aa","b375ac","rear"],
+[0.96,1.16,0.85,0.53,2,1,"edcc69","577eaf","edba54","regal"],
+[1.13,0.95,1.01,0.69,3,0,"eeac72","655282","db935d","front"],
+[1.02,1.23,1.03,0.73,2,0,"e36d5a","603c4c","d77a63","hawk"],
+[1.15,1.06,0.9,0.51,1,4,"c393d5","f2c978","b77fcc","neon"],
+[0.96,1.12,0.78,0.45,1,1,"f4ebd7","c88751","e9c287","copper"],
+[0.98,1.17,0.76,0.49,6,3,"d8c18b","5b4e52","bd9466","bars"],
+[0.93,1.13,0.89,0.59,0,2,"508adc","304f9a","6ca3e7","mask"],
+[1.1,1.01,0.92,0.58,3,1,"84c4b2","615675","74afa1","spots"]
+];
+function reefStation(k,u){
+ const art=reefArt[k],source=reefBodyStations[fishContourKinds[k]];
+ const z=u<art[3]?u*.52/art[3]:.52+(u-art[3])*.48/(1-art[3]);
+ const i=source.findIndex(r=>r[0]>=z-1e-9),a=source[Math.max(0,i-1)],b=source[Math.max(0,i)];
+ const q=a===b?0:(z-a[0])/(b[0]-a[0]),mix=j=>a[j]+(b[j]-a[j])*q;
+ const chest=Math.max(0,1-Math.abs(u-.65)/.34),belly=Math.max(0,1-Math.abs(u-.41)/.37);
+ return [u,mix(1)*(1+.05*chest),mix(2)*(1+.15*belly),mix(3)*(1+.09*chest),mix(4)];
+}
+const reefFins=[
+ [[-.80,.17],[-.53,.82],[-.26,1.19],[.15,1.31],[.43,1.17],[.63,.64]],
+ [[-.87,.17],[-.61,.95],[-.20,1.42],[.28,1.43],[.58,1.07],[.70,.62]],
+ [[-.83,.15],[-.56,.85],[-.28,1.29],[.01,1.17],[.29,1.42],[.50,1.33],[.64,.62]],
+ [[-.85,.14],[-.52,.78],[-.24,1.03],[.27,1.16],[.58,1.02],[.70,.60]],
+ [[-.80,.17],[-.53,1.20],[-.36,1.42],[-.15,.78],[.11,.77],[.33,1.71],[.51,1.34],[.62,.60]],
+ [[-.81,.16],[-.48,1.04],[.04,1.14],[.34,3.55],[.41,2.31],[.49,1.07],[.65,.58]],
+ [[-.81,.15],[-.58,1.08],[-.34,1.59],[.07,1.94],[.44,1.64],[.62,1.15],[.70,.67]]
+];
+const reefTails=[
+ [[.15,.30],[-.44,.77],[-.87,.73],[-1,.33],[-1,-.32],[-.84,-.73],[-.44,-.76],[.15,-.30]],
+ [[.15,.30],[-.89,.93],[-1,.55],[-1,-.53],[-.89,-.91],[.15,-.30]],
+ [[.15,.25],[-.92,1],[-1,.87],[-.57,0],[-1,-.87],[-.91,-.99],[.15,-.25]],
+ [[.15,.25],[-.98,1],[-.75,.54],[-.65,0],[-.77,-.53],[-.98,-.98],[.15,-.25]],
+ [[.15,.25],[-1.30,1.13],[-1,.77],[-.57,.13],[-.62,-.14],[-1.19,-.93],[-1.30,-1.10],[.15,-.25]]
+];
+function reefSkin(k,c,x){
+ const [,,,,,,base,ink,accent,pattern]=reefArt[k];
+ const fill=(color,a,b)=>{x.fillStyle='#'+color;x.fillRect(a,0,b,128);};
+ const band=(color,center,width,slant=0)=>{
+  x.fillStyle='#'+color;x.beginPath();
+  [[center-width/2+slant,0],[center+width/2+slant,0],[center+width/2-slant,64],[center+width/2+slant,128],[center-width/2+slant,128],[center-width/2-slant,64]].forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));
+  x.closePath();x.fill();
+ };
+ const flank=(color,points)=>{
+  for(const [cy,sign] of [[32,-1],[96,1]]){
+   x.fillStyle='#'+color;x.beginPath();points.forEach(([u,v],i)=>i?x.lineTo(u,cy+sign*v):x.moveTo(u,cy+sign*v));x.closePath();x.fill();
+  }
+ };
+ fill(base,0,256);
+ if(pattern==='clown'){for(const u of [57,130,203]){if(k===0)band(accent,u,35,3);band(ink,u,k===0?25:28,3);}}
+ else if(['bars','regal','lion','copper'].includes(pattern)){
+  const bands=pattern==='copper'?[51,94,144,190]:pattern==='lion'?[69,104,139,174,210]:pattern==='regal'?[43,76,111,147,184,218]:[74,124,175,209];
+  for(const u of bands){if(pattern==='regal')band('fff2d7',u,21,4);band(ink,u,pattern==='copper'?19:pattern==='lion'?15:13,4);}
+  if(pattern==='copper')flank('3b3542',[[44,6],[52,13],[60,6],[52,-1]]);
+ }else if(pattern==='mask')band(ink,k===15?224:217,k===15?45:27,4);
+ else if(pattern==='front')band(ink,220,163,13);
+ else if(pattern==='rear')band(ink,16,147,9);
+ else if(pattern==='wave')flank(ink,[[22,-6],[67,13],[101,5],[134,13],[181,3],[219,9],[226,-1],[184,-7],[137,3],[101,-5],[65,4],[28,-13]]);
+ else if(pattern==='neon')flank(ink,[[21,1],[226,9],[242,2],[84,-5],[26,-6]]);
+ else if(pattern==='hawk')flank(ink,[[35,13],[166,23],[211,14],[186,7],[66,5]]);
+ else if(pattern==='fox'){band('fff0cd',217,61,5);band(ink,226,30,12);}
+ else if(pattern==='pajama'){band(ink,150,25,3);for(const [u,v] of [[48,4],[74,12],[74,-9],[103,2]])flank(accent,[[u-6,v],[u,v+6],[u+6,v],[u,v-6]]);}
+ else if(pattern==='spots'){for(const [u,v] of [[38,4],[68,-5],[91,9],[111,-9],[134,4],[160,-5],[183,8],[204,0]])flank(ink,[[u-5,v],[u,v+5],[u+5,v],[u,v-5]]);}
+ else if(pattern==='six'){for(const v of [-18,-11,-4,3,10,17])flank(ink,[[22,v],[215,v+3],[235,v],[23,v-4]]);}
+ const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+ return new T.MeshStandardMaterial({map:texture,roughness:1,metalness:0,flatShading:true,side:T.FrontSide});
+}
 function fishShape(p,k){
  if(k===1)return blueTangBody(p);
- const source=reefBodyStations[fishContourKinds[k]]||reefBodyStations.oval;
- // Three visibly sculpted volumes: posterior abdomen, central chest, anterior head.
- // Shared boundary rings keep the volumes connected without open seams.
- const stations=[];
- const sample=u=>{const i=source.findIndex(row=>row[0]>=u);if(i<=0)return source[0].slice();const a=source[i-1],b=source[i],t=(u-a[0])/(b[0]-a[0]);return a.map((v,j)=>v+(b[j]-v)*t);};
- const cuts=[0,.14,.32,.47,.59,.71,.83,.94,1];
- for(const u of cuts){
-  const row=sample(u);row[0]=u;
-  const segment=u<.47?0:u<.71?1:2;
-  const boundary=u===.47||u===.71;
-  const scale=segment===1?1.015:1;
-  row[1]*=scale;row[2]*=scale;row[3]*=segment===1?1.02:1;
-  stations.push(row);
- }
+ const stations=[0,.12,.28,.42,.56,.70,.83,.94,1].map(u=>reefStation(k,u));
  const section=[[1,0],[.70,.70],[.12,1],[-.64,.72],[-1,0],[-.64,-.72],[.12,-1],[.70,-.70],[1,0]];
  const positions=[],uvs=[],indices=[],stride=section.length,sides=stride-1;
  for(const [u,d,b,w,c] of stations)for(let j=0;j<stride;j++){
@@ -2492,15 +2566,7 @@ function finShape(points){
 function fishSkin(k){
  const c=document.createElement('canvas');c.width=256;c.height=128;
  const x=c.getContext('2d');
- const extra=aquariaExtraFish[k-14];
- const base=['#ed8a39','#1763bb','#eacb39','#f6df9d','#e9bc57','#e9e0d1','#d7a58b','#1967b7','#fff0d6','#7443ac','#eac34f','#e5d8bd','#30343e','#1b3655'][k]||extra?.color;
- x.fillStyle=base;x.fillRect(0,0,256,128);
- if(k===0){
-  for(const u of [65,137,210]){
-   x.fillStyle='#463c3c';x.fillRect(u-10,0,32,128);
-   x.fillStyle='#fff5e6';x.fillRect(u-6,0,24,128);
-  }
- }else if(k===1){
+ if(k!==1)return reefSkin(k,c,x);
   // Two flat inks, no scale texture, mirrored across the two flanks.
   x.fillStyle='#4397e4';x.fillRect(0,0,256,128);
   for(const [cy,sign] of [[32,-1],[96,1]]){
@@ -2511,75 +2577,12 @@ function fishSkin(k){
   }
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
   return new T.MeshStandardMaterial({map:texture,roughness:1,metalness:0,flatShading:true,side:T.FrontSide});
- }else if(k===2){
-  x.fillStyle='#f9e36e';x.fillRect(0,0,256,14);x.fillRect(0,114,256,14);
- }else if(k===3){
-  x.fillStyle='#353447';x.fillRect(91,0,17,128);x.fillRect(185,0,14,128);
-  x.fillStyle='#f7f0dc';x.fillRect(108,0,9,128);
- }else if(k===4){
-  x.fillStyle='#7440ad';x.fillRect(119,0,137,128);
-  const gradient=x.createLinearGradient(98,0,150,0);gradient.addColorStop(0,'rgba(116,64,173,0)');gradient.addColorStop(1,'#7440ad');
-  x.fillStyle=gradient;x.fillRect(98,0,52,128);
- }else if(k===5){
-  x.fillStyle='#242c40';for(const u of [57,132,203])x.fillRect(u,0,15,128);
-  x.fillStyle='#f6f2e9';for(let n=0;n<16;n++){x.beginPath();x.arc((n*47)%256,(n*31)%128,2,0,Math.PI*2);x.fill();}
- }else if(k===6){
-  x.fillStyle='#784a45';for(let n=0;n<11;n++){const u=15+n*23;x.beginPath();x.ellipse(u,64,7,65,.12,0,Math.PI*2);x.fill();}
-  x.fillStyle='#fff0d5';for(let n=0;n<17;n++){x.beginPath();x.arc((n*37)%256,(n*59)%128,3,0,Math.PI*2);x.fill();}
- }
- if(k>=7){
-  const accents=['#f18c39','#e96653','#ad8bdc','#303d49','#985a80','#f7f0e3','#27b7ef'];
-  const accent=accents[k-7];
-  if(k===7){x.fillStyle=accent;for(let j=0;j<24;j++){x.beginPath();x.arc((j*47)%256,(j*29)%128,5,0,Math.PI*2);x.fill();}x.fillStyle='#6ce5cf';for(let j=0;j<12;j++){x.beginPath();x.arc((j*61)%256,(j*41)%128,2.5,0,Math.PI*2);x.fill();}}
-  else if(k===8){const g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'#d95761');g.addColorStop(.5,'#f5e5d8');g.addColorStop(1,'#fff8ed');x.fillStyle=g;x.fillRect(0,0,256,128);}
-  else if(k===9){x.fillStyle='#b38de1';for(let j=0;j<12;j++)x.fillRect(12+j*20,0,1.5,128);}
-  else if(k===10){x.fillStyle='#303943';x.fillRect(181,0,36,128);x.fillStyle='#fff4d7';x.fillRect(163,0,18,128);}
-  else if(k===11){x.fillStyle='#4a5367';x.fillRect(100,0,20,128);x.fillStyle='#c3b0c7';x.fillRect(0,0,100,128);x.fillStyle=accent;for(let j=0;j<19;j++){x.beginPath();x.arc((j*37)%100,(j*29)%128,4,0,Math.PI*2);x.fill();}}
-  else if(k===12){x.fillStyle='#30343e';x.fillRect(0,0,256,128);x.fillStyle=accent;for(const u of [52,126,205])x.fillRect(u,0,19,128);}
-  else if(k===13){x.fillStyle='#20344d';x.fillRect(0,0,256,128);x.fillStyle=accent;x.fillRect(0,52,256,17);x.fillStyle='#a2ecff';x.fillRect(0,52,256,3);}
- }
- if(extra){
- x.fillStyle=extra.accent;
- if(extra.pattern==='hawk'){x.fillRect(0,0,256,18);x.fillRect(196,0,22,31);x.fillRect(0,110,256,18);}
- if(extra.pattern==='stripe'){x.fillRect(0,0,256,14);x.fillRect(0,114,256,14);}
- if(extra.pattern==='copper'){for(const u of [40,98,161,215])x.fillRect(u,0,15,128);x.fillStyle='#293749';x.fillRect(35,19,16,15);x.fillRect(35,83,16,15);}
- if(extra.pattern==='bars')for(const u of [45,85,125,165,205])x.fillRect(u,0,9,128);
- if(extra.pattern==='lines')for(let j=0;j<12;j++)x.fillRect(0,j*11,256,3);
- if(extra.pattern==='mask')x.fillRect(183,0,73,128);
- if(extra.pattern==='rear')x.fillRect(0,0,112,128);
- if(extra.pattern==='spots')for(let j=0;j<64;j++)x.fillRect((j*43)%256,(j*37)%128,3,3);
- if(extra.pattern==='sheen'){x.globalAlpha=.35;x.fillRect(0,28,256,28);x.fillRect(0,92,256,28);x.globalAlpha=1;}
- }
- // Polygon scales, gill covers and lateral lines wrap both flanks.
- x.save();
- for(let row=0;row<10;row++)for(let col=0;col<19;col++){
-  const px=14+col*12+(row%2)*6,py=5+row*12;
-  x.strokeStyle=row%2?'rgba(255,245,218,.24)':'rgba(14,32,55,.15)';
-  x.lineWidth=.8;x.beginPath();x.moveTo(px-4,py-3);x.lineTo(px+2,py-1);x.lineTo(px+4,py+3);x.lineTo(px-1,py+5);x.stroke();
- }
- for(const sideY of [32,96]){
-  x.strokeStyle='rgba(15,29,48,.46)';x.lineWidth=2;
-  x.beginPath();x.moveTo(170,sideY-12);x.lineTo(162,sideY-3);x.lineTo(165,sideY+8);x.lineTo(177,sideY+13);x.stroke();
-  x.strokeStyle='rgba(255,245,218,.45)';x.lineWidth=1;
-  x.beginPath();x.moveTo(174,sideY-11);x.lineTo(167,sideY-2);x.lineTo(170,sideY+8);x.stroke();
-  x.strokeStyle='rgba(14,35,54,.30)';x.lineWidth=1;
-  x.beginPath();x.moveTo(34,sideY);x.lineTo(88,sideY-3);x.lineTo(136,sideY-2);x.lineTo(157,sideY);x.stroke();
-  x.fillStyle='rgba(255,248,222,.65)';
-  for(let n=0;n<12;n++)x.fillRect(37+n*10,sideY-1-(n>3&&n<9?2:0),1.6,1.4);
- }
- // Species-specific cheek and flank marks; the head is at the right of the UV.
- if(k===3){for(const py of [32,96]){x.fillStyle='#252b3e';x.beginPath();x.moveTo(70,py-7);x.lineTo(79,py);x.lineTo(70,py+7);x.lineTo(61,py);x.closePath();x.fill();x.strokeStyle='#fff1c2';x.lineWidth=2;x.stroke();}}
- if(k===7){x.strokeStyle='#57e4ca';x.lineWidth=3;for(const py of [28,92]){x.beginPath();x.moveTo(38,py+5);x.lineTo(72,py-9);x.lineTo(103,py+4);x.lineTo(137,py-10);x.lineTo(173,py+3);x.lineTo(215,py-4);x.stroke();}}
- if(k===2||k===9||k===10){x.fillStyle='#fff5d5';for(const py of [32,96])x.fillRect(18,py-2,12,4);}
- x.restore();
- // A darker back and a light belly retain volume from either side.
- const shine=x.createLinearGradient(0,0,0,128);
- shine.addColorStop(0,'rgba(8,20,43,.12)');shine.addColorStop(.25,'rgba(255,255,255,0)');shine.addColorStop(.5,'rgba(255,243,216,.12)');shine.addColorStop(.75,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(8,20,43,.12)');
- x.fillStyle=shine;x.fillRect(0,0,256,128);
- const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=T.ClampToEdgeWrapping;
- return new T.MeshStandardMaterial({map:texture,roughness:.94,metalness:0,flatShading:true,side:T.FrontSide});
 }
 fishProfiles.push(...aquariaExtraFish.map(f=>({l:f.body[0],h:f.body[1],w:f.body[2],tail:f.body[3]})));
+for(let k=0;k<fishProfiles.length;k++){
+ const art=reefArt[k];if(!art)continue;
+ const p=fishProfiles[k];p.l*=art[0];p.h*=art[1];p.w*=art[2];
+}
 const fishSkins=fishProfiles.map((_,k)=>fishSkin(k));
 // Curved fin membranes with individual rays and delicate dark edging.
 // Polygon-only fins: straight edges and straight fin rays.
@@ -2619,19 +2622,19 @@ const eyeGeo=new T.OctahedronGeometry(.075,0);
 function createFish(k,i){
  const species=k,extra=aquariaExtraFish[k-14],anatomy=aquariaAnatomy[k];k=aquariaBehaviorKind(k);
  const g=new T.Group();scene.add(g);
- const p=fishProfiles[species],size=[.225,.248,.233,.225,.21,.203,.248,.205,.203,.235,.23,.21,.22,.19][k]*(.9+(i%4)*.035);
+ const art=reefArt[species],p=fishProfiles[species],size=[.225,.248,.233,.225,.21,.203,.248,.205,.203,.235,.23,.21,.22,.19][k]*(.9+(i%4)*.035);
  const bases=[0xf28b32,0x236bdb,0xf4d72c,0xf9e8ad,0x9b50be,0xe9e2d4,0xa96e55,0x29988e,0xf7e8dc,0x7954bd,0xf3d447,0xe8d9bd,0x343949,0x1b3955];
  const finColors=[0xf49239,0xf3d346,0xf3d332,0xeed476,0xe8bd43,0xd9d3c3,0xb58269,0xe59b45,0xe56769,0xe5bd36,0xe8ce45,0xc7b7c6,0x444c61,0x439dd4];
- if(extra){bases[k]=parseInt(extra.color.slice(1),16);finColors[k]=extra.fin;}
+ if(art){bases[k]=parseInt(art[6],16);finColors[k]=species===0?0xed8546:parseInt(art[8],16);}
  const main=mat(bases[k],.7),dark=mat(0x1a2638,.65),ivory=mat(0xfff2dc,.65);
  const finMat=new T.MeshStandardMaterial({color:finColors[k],roughness:.76,side:T.DoubleSide,flatShading:true});
  const swimmingBody=mesh(fishBodies[species].clone(),fishSkins[species],g);
  const swimmingBase=swimmingBody.geometry.attributes.position.array.slice();
  const tailPivot=new T.Group();tailPivot.position.set(-p.l+.035,0,0);g.add(tailPivot);
  const fork=anatomy[2]==='fork',tailHeight=[.32,.45,.46,.37,.30,.57,.42,.35,.24,.46,.44,.43,.32,.20][k]*anatomy[1];
- const tailPoints=species===1?[[.07,.078],[-p.tail*.45,tailHeight*.60],[-p.tail,tailHeight*.88],[-p.tail*.93,-tailHeight*.82],[-p.tail*.45,-tailHeight*.57],[.07,-.067]]:fork?[[.03,.09],[-p.tail,tailHeight],[-p.tail*.65,.05],[-p.tail*.65,-.05],[-p.tail,-tailHeight],[.03,-.09]]:
+ const tailPoints=art?reefTails[art[5]].map(([x,y])=>[x*p.tail,y*tailHeight]):species===1?[[.07,.078],[-p.tail*.45,tailHeight*.60],[-p.tail,tailHeight*.88],[-p.tail*.93,-tailHeight*.82],[-p.tail*.45,-tailHeight*.57],[.07,-.067]]:fork?[[.03,.09],[-p.tail,tailHeight],[-p.tail*.65,.05],[-p.tail*.65,-.05],[-p.tail,-tailHeight],[.03,-.09]]:
  [[.03,.09],[-p.tail*.8,tailHeight],[-p.tail,tailHeight*.65],[-p.tail,-tailHeight*.65],[-p.tail*.8,-tailHeight],[.03,-.09]];
- sculptFin(tailPivot,tailPoints,species===1?finMat.clone():finMat,finColors[k],0,species===1);
+ sculptFin(tailPivot,tailPoints,species===1?finMat.clone():finMat,finColors[k],0,true);
  if(species===1){finMat.color.setHex(0x152d54);}
  // Dorsal membranes follow the body's upper ridge instead of crossing the belly.
  const longFin=[0,1,2,3,9,10,12].includes(k);
@@ -2640,31 +2643,28 @@ function createFish(k,i){
  else if(k===5||k===11)dorsal=[[-.76*p.l,.32*p.h],[-.50*p.l,1.72*p.h],[-.08*p.l,1.18*p.h],[.10*p.l,.98*p.h],[.45*p.l,1.45*p.h],[.60*p.l,.57*p.h],[.15*p.l,.90*p.h],[-.28*p.l,.90*p.h]];
  else if(k===8)dorsal=[[-.67*p.l,.47*p.h],[-.32*p.l,.84*p.h],[.12*p.l,.98*p.h],[.22*p.l,3.25*p.h],[.40*p.l,.87*p.h],[.07*p.l,.91*p.h],[-.42*p.l,.70*p.h]];
  else dorsal=[[-.72*p.l,.40*p.h],[-.40*p.l,1.24*p.h],[.12*p.l,1.32*p.h],[.48*p.l,.77*p.h],[.12*p.l,.94*p.h],[-.40*p.l,.78*p.h]];
- if(extra?.sail)dorsal=dorsal.map(([x,y])=>[x,y>p.h*.6?y*extra.sail:y]);
+ if(art&&reefFins[art[4]])dorsal=[...reefFins[art[4]],[.34,.58],[-.24,.54],[-.61,.30]].map(([x,y])=>[x*p.l,y*p.h]);
  if(species===1)dorsal=[[-.79*p.l,.16*p.h],[-.52*p.l,1.02*p.h],[-.31*p.l,1.32*p.h],[.11*p.l,1.35*p.h],[.48*p.l,1.12*p.h],[.63*p.l,.81*p.h],[.14*p.l,.83*p.h],[-.43*p.l,.69*p.h]];
- if(k!==6)sculptFin(g,dorsal,finMat,finColors[k],0,species===1);
+ if(k!==6)sculptFin(g,dorsal,finMat,finColors[k],0,true);
  if(extra?.snout){const nose=mesh(new T.ConeGeometry(.12,extra.snout,4),main,g,p.l+extra.snout*.25,-p.h*.08,0);nose.rotation.z=-Math.PI/2;}
  const anal=species===1?[[-.78*p.l,-.16*p.h],[-.55*p.l,-.99*p.h],[-.32*p.l,-1.18*p.h],[.08*p.l,-1.23*p.h],[.42*p.l,-.94*p.h],[.11*p.l,-.71*p.h],[-.47*p.l,-.65*p.h]]:[[-.72*p.l,-.28*p.h],[-.48*p.l,-1.08*p.h],[.10*p.l,-1.12*p.h],[.43*p.l,-.69*p.h],[.02*p.l,-.86*p.h],[-.40*p.l,-.71*p.h]];
- sculptFin(g,anal,finMat,finColors[k],0,species===1);
+ sculptFin(g,anal,finMat,finColors[k],0,true);
  const finPivot=new T.Group(),oppositeFin=new T.Group();
  finPivot.position.set(.18*p.l,-.12*p.h,p.w*.95);oppositeFin.position.set(.18*p.l,-.12*p.h,-p.w*.95);g.add(finPivot,oppositeFin);
  const wing=k===6?[[0,0],[-.20,.25],[-.65,.33],[-1.02,.08],[-.98,-.30],[-.72,-.65],[-.25,-.48]]:
  [[0,0],[-.19,.08],[-.43,-.09],[-.32,-.30],[-.10,-.19]];
- for(const [pivot,side] of [[finPivot,1],[oppositeFin,-1]]){sculptFin(pivot,wing,finMat,finColors[k],0,species===1);pivot.rotation.y=side*(k===6?.70:.40);}
+ for(const [pivot,side] of [[finPivot,1],[oppositeFin,-1]]){sculptFin(pivot,wing,finMat,finColors[k],0,true);pivot.rotation.y=side*(k===6?.70:.40);}
  // Small inset eyes sit on the actual narrowing forehead surface.
  const eyeX=(species===1?.72:.66)*p.l,eyeY=(species===1?.19:.21)*p.h,es=anatomy[0];
- const stations=reefBodyStations[fishContourKinds[species]],eyeU=.83;
- const hi=stations.findIndex(row=>row[0]>=eyeU),lo=stations[hi-1],up=stations[hi],mix=(eyeU-lo[0])/(up[0]-lo[0]);
- const eyeZ=p.w*(species===1?.70:(lo[3]+(up[3]-lo[3])*mix)*.96);
+ const eyeU=.83;
+ 
+ const eyeZ=p.w*(species===1?.70:reefStation(species,eyeU)[3]*.92);
  for(const side of [-1,1]){
   const socket=mesh(new T.SphereGeometry(.092*es,8,5),main,g,eyeX,eyeY,side*(eyeZ-.012));socket.scale.set(1,1,.36);
   const irisMaterial=mat(species===1?0x152d54:[0xe5b65b,0xc8a95c,0xad8138,0xc6994a,0xc6a75a,0xcf9a62,0xba8657,0xdc8b42,0xa9684c,0xd1a34c,0xbb8a45,0xc08e54,0xe1a156,0x68adc6][k],.4);
   const iris=mesh(new T.SphereGeometry(.073*es,8,5),irisMaterial,g,eyeX,eyeY,side*(eyeZ+.014));iris.scale.set(1,1,.32);
   const pupil=mesh(new T.SphereGeometry(.047*es,8,5),dark,g,eyeX+.008,eyeY,side*(eyeZ+.035));pupil.scale.set(.85,1,.28);
   const shine=mesh(new T.OctahedronGeometry(.016*es,0),ivory,g,eyeX+.021,eyeY+.020,side*(eyeZ+.049));
-  // Three straight segments suggest the gill without a ring stuck to the flank.
-  const pts=[[.36,.38],[.29,.16],[.32,-.12],[.42,-.29]].map(([x,y])=>new T.Vector3(x*p.l,y*p.h,side*p.w*.94));
-  if(species!==1)g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:bases[k],transparent:true,opacity:.65})));
  }
  if(!extra?.snout&&(k===3||k===10)){const snout=mesh(new T.ConeGeometry(.075,.22,4),main,g,p.l+.035,-.05,0);snout.rotation.z=-Math.PI/2;}
  const mouth=mesh(new T.BoxGeometry(.025,.018,p.w*.22),dark,g,p.l+.008,-.07*p.h,0);
