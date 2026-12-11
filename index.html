@@ -1,10 +1,26 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#071f2d"><title>AQUARIA</title><script>
-try{if(localStorage.getItem('aquaria-preferred-view')==='3d')document.documentElement.classList.add('aquaria-restoring-3d')}catch(e){}
+const aquariaShowcase=new URLSearchParams(location.search).get('view')==='all-species';
+const aquariaShowcaseMemory=new Map();
+const aquariaStore={
+ getItem(key){return aquariaShowcase?(aquariaShowcaseMemory.get(key)??null):window.localStorage.getItem(key);},
+ setItem(key,value){if(aquariaShowcase)aquariaShowcaseMemory.set(key,String(value));else window.localStorage.setItem(key,value);}
+};
+if(aquariaShowcase)document.documentElement.classList.add('aquaria-showcase');
+try{if(aquariaShowcase||aquariaStore.getItem('aquaria-preferred-view')==='3d')document.documentElement.classList.add('aquaria-restoring-3d')}catch(e){}
 </script><style id="aquaria-view-restore-guard">
 html.aquaria-restoring-3d #game #scene>canvas{visibility:hidden!important}
 html.aquaria-restoring-3d #game #scene{background:radial-gradient(ellipse at 50% 32%,#284b70 0%,#172c50 55%,#0b1c36 100%)!important}
 html.aquaria-restoring-3d #game #scene::after{content:'3D 바닷속을 불러오는 중…';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b5e9e8;font:12px sans-serif;letter-spacing:.5px;pointer-events:none;z-index:10}
 html.aquaria-restoring-3d #game #scene.is-3d::after{display:none}
+</style><style id="aquaria-showcase-style">
+#speciesShowcase{position:fixed;z-index:85;left:max(16px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 61px);display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 32px);font:12px/1.3 system-ui;color:#edfbff}
+#speciesShowcase[hidden]{display:none}
+#speciesShowcase strong{flex-basis:100%;font-size:13px;padding:0 3px 3px;color:#f0ffff;text-shadow:0 1px 5px #06242f}
+#speciesShowcase select,#speciesShowcase a,.drawer-showcase-link{background:#102f42f5;color:#effbff;border:1px solid #9edbd980;border-radius:10px;min-height:44px;padding:10px 11px;font:inherit}
+#speciesShowcase a{display:inline-flex;align-items:center;text-decoration:none}
+#speciesShowcase select{max-width:min(213px,56vw)}
+.drawer-showcase-link{display:block;text-decoration:none;margin:0 0 10px}
+html.aquaria-showcase #aquariaDrawer,html.aquaria-showcase .aquaria-quick,html.aquaria-showcase #aquariaFishRename{display:none!important}
 </style><style>
 :root{--deep:#071725;--panel:#102d3b;--edge:#3c7382;--mint:#88f0d4;--sand:#f9c98d;--text:#eafbf8}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;background:radial-gradient(circle at 80% 0%,#164c5a 0,transparent 35%),linear-gradient(180deg,#0a2334,#061320 70%);min-height:100vh;font-size:14px;line-height:1.55}
@@ -101,11 +117,11 @@ main,#game,#game section:first-child{position:fixed!important;inset:0!important;
 </div></div>
 <div id="aquariaMissions" class="aquaria-shop" hidden><div class="aquaria-shop-head"><strong>📜 오늘의 미션</strong><button onclick="document.getElementById('aquariaMissions').hidden=true">✕</button></div><div id="aquariaMissionList" class="aquaria-shop-list"></div></div><div id="aquariaShop" class="aquaria-shop" hidden><div class="aquaria-shop-head"><strong id="aquariaShopTitle">상점</strong><button onclick="closeAquariaShop()">✕</button></div><div id="aquariaShopList" class="aquaria-shop-list"></div></div><div class="aquaria-quick"><button onclick="openAquariaShop('food')" aria-label="먹이 종류 선택"><svg class="ocean-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12l-1 10H5L4 8ZM7 4l1 2m5-2-1 2M3 8h14"/></svg> <span>먹이 주기</span></button><details id="aquariaHunger"><summary><span class="hunger-summary">🍤 포만감 100%</span><progress max="100" value="100" aria-label="전체 물고기 평균 포만감"></progress><span class="hunger-warning" role="status" aria-live="polite"></span></summary><div class="hunger-content"><p>게임 기준 · 7일이면 포만감 100% → 0%. 이후 추가 6일 동안 먹이를 안 주면 굶어 죽어. 앱을 꺼 둔 시간도 포함돼.</p><div class="hunger-fish-list"></div><p class="hunger-loss"></p></div></details></div>
 <details class="aquaria-drawer" id="aquariaDrawer"><summary aria-label="수족관 관리 메뉴 열기"><span class="drawer-icon">☰</span><span>관리 메뉴</span><span class="drawer-chevron">⌃</span></summary>
-<div class="aquaria-drawer-content"><div class="drawer-title">AQUARIA</div>
+<div class="aquaria-drawer-content"><div class="drawer-title">AQUARIA</div><a class="drawer-showcase-link" href="?view=all-species">🐠 28종 3D 관람</a>
 <div class="drawer-actions"><button onclick="openAquariaMissions()"><svg class="ocean-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h11M6 10h11M6 15h11M2 5h.01M2 10h.01M2 15h.01"/></svg> <span>오늘의 미션 <small>코인 보상</small></span></button><button onclick="openAquariaShop('fish')"><svg class="ocean-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11C8 4 14 4 18 11c-4 7-10 7-14 0ZM4 11l-3-3v6l3-3m9-1h.01"/></svg> <span>물고기 종류 <small>선택해서 구매</small></span></button><button onclick="openAquariaDecorShop()"><svg class="ocean-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 19V5m0 8-5-3V5m5 11 5-4V7m-5 1 4-3V2M5 8 2 6"/></svg> <span>수족관 꾸미기 <small>해조류 · 산호 · 지형</small></span></button><button onclick="cleanGame()"><svg class="ocean-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 4-6 6-6 10a5 5 0 0 0 10 0c0-3-2-5-4-10ZM3 3v4M1 5h4"/></svg> <span>수족관 청소 <small>+3 XP</small></span></button><button onclick="collectBonus()"><svg class="ocean-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v9H3V9ZM2 6h16v3H2V6Zm8 0v12M10 6C3 6 5 0 8 3l2 3Zm0 0c7 0 5-6 2-3l-2 3Z"/></svg> <span>일일 보상 <small>+15 코인</small></span></button></div>
 </div></details>
 <p id="notice" class="muted">바닷속 친구들과 함께 푸른 세계를 탐험해 봐!</p>
-</div></section></div></main><script>const key='aquaria-v1';let state;try{state=JSON.parse(localStorage.getItem(key))||{name:'25큐브',temp:'',fish:[],logs:[],coins:20,virtual:2,plants:0}}catch(e){state={name:'25큐브',temp:'',fish:[],logs:[],coins:20,virtual:2,plants:0}}const aquariaHeartDuration=20000,aquariaGrowthDuration=30*60*1000;
+</div></section></div></main><section id="speciesShowcase" aria-label="전체 어종 관람" hidden><strong id="speciesShowcaseCount"></strong><select id="speciesShowcaseSelect" aria-label="어종 골라 가까이 보기" disabled><option value="">전체 보기</option></select><a href="./">내 어항으로</a></section><script>const key='aquaria-v1';let state;try{state=JSON.parse(aquariaStore.getItem(key))||{name:'25큐브',temp:'',fish:[],logs:[],coins:20,virtual:2,plants:0}}catch(e){state={name:'25큐브',temp:'',fish:[],logs:[],coins:20,virtual:2,plants:0}}const aquariaHeartDuration=20000,aquariaGrowthDuration=30*60*1000;
 function aquariaGrowth(f,now=Date.now()){
  if(!f||!f.offspring)return 1;
  return Math.max(0,Math.min(1,(now-f.born)/aquariaGrowthDuration));
@@ -164,7 +180,7 @@ function aquariaLifeStep(){
  state.lifeCheckedAt+=elapsed*period;
  state.virtual=state.fishLives.length;
  state.aquariaSpecies=state.fishLives.map(f=>f.kind);
- localStorage.setItem(key,JSON.stringify(state));
+ aquariaStore.setItem(key,JSON.stringify(state));
  if(births||deaths){
   const message=(births?'🐣 새끼 물고기 '+births+'마리 탄생! ':'')+(deaths?'🌙 물고기 '+deaths+'마리가 수명을 다했어.':'');
   window.aquariaLifeNotice=message;
@@ -218,7 +234,7 @@ function aquariaHungerStep(){
   const message='🌙 물고기 '+lost+'마리가 먹이를 먹지 못해 굶어 죽었어.';
   window.aquariaLifeNotice=message;document.getElementById('notice').textContent=message;
  }
- localStorage.setItem(key,JSON.stringify(state));
+ aquariaStore.setItem(key,JSON.stringify(state));
  if(lost){window.dispatchEvent(new Event('aquaria-dev-sync'));render();}
  aquariaRenderHunger();
 }
@@ -226,10 +242,10 @@ function aquariaFeedHunger(){
  aquariaHungerStep();
  const now=Date.now();
  for(const f of state.fishLives){f.satiety=Math.min(100,aquariaHungerStatus(f,now).value+40);f.satietyAt=now;}
- localStorage.setItem(key,JSON.stringify(state));aquariaRenderHunger();
+ aquariaStore.setItem(key,JSON.stringify(state));aquariaRenderHunger();
 }
 
-function save(){for(const f of state.fishLives||[])aquariaHungerStatus(f);localStorage.setItem(key,JSON.stringify(state));render()}setTimeout(aquariaLifeStep,1500);setInterval(aquariaLifeStep,15*60*1000);
+function save(){for(const f of state.fishLives||[])aquariaHungerStatus(f);aquariaStore.setItem(key,JSON.stringify(state));render()}setTimeout(aquariaLifeStep,1500);setInterval(aquariaLifeStep,15*60*1000);
 function tab(t){document.getElementById('real').classList.toggle('hidden',t!=='real');document.getElementById('game').classList.toggle('hidden',t!=='game')}function saveTank(){state.name=document.getElementById('tankName').value.trim()||'나의 어항';state.temp=document.getElementById('temp').value;save()}function toggleWater(){let p=document.getElementById("waterPanel"),b=document.getElementById("waterToggle");p.classList.toggle("hidden");let open=!p.classList.contains("hidden");b.textContent=open?"－ 수질 기록 닫기":"＋ 수질 기록 (선택)";b.setAttribute("aria-expanded",String(open))}function saveWater(){let ph=document.getElementById("ph").value,ammonia=document.getElementById("ammonia").value,nitrite=document.getElementById("nitrite").value;if([ph,ammonia,nitrite].every(v=>v===""))return alert("수질 수치를 입력해줘");if(ph!==""&&(Number(ph)<0||Number(ph)>14))return alert("pH는 0~14 사이로 입력해줘");if([ammonia,nitrite].some(v=>v!==""&&Number(v)<0))return alert("농도는 음수가 될 수 없어");state.water={ph,ammonia,nitrite,date:new Date().toLocaleString("ko-KR")};state.waterHistory=state.waterHistory||[];state.waterHistory.unshift({...state.water});state.waterHistory=state.waterHistory.slice(0,30);save()}function addFish(){const n=document.getElementById('species').value.trim(),c=Number(document.getElementById('count').value);if(!n||!Number.isInteger(c)||c<1)return alert('종류와 마릿수를 입력해줘');state.fish.push({n,c});document.getElementById('species').value='';save()}function addLog(){state.logs.unshift({date:new Date().toLocaleString('ko-KR'),timestamp:Date.now(),type:document.getElementById('event').value,memo:document.getElementById('memo').value.trim()});document.getElementById('memo').value='';save()}function pixelFish(i){let colors=[['#ffce82','#ee815f','#fff1c4'],['#92eadc','#3ca8b0','#e7fff6'],['#ffc2d2','#d66b9e','#ffe7f0'],['#e9d77d','#b59b45','#fff2ae']][i%4];return '<svg viewBox="0 0 48 32" aria-hidden="true"><path fill="'+colors[1]+'" d="M3 8h6v5h5v6H9v5H3v-6H0v-5h3z"/><path fill="'+colors[0]+'" d="M13 10h5V6h17v4h6v5h4v7h-5v4H19v-4h-6z"/><path fill="'+colors[2]+'" d="M20 10h16v4H20zM22 22h14v3H22z"/><path fill="#153446" d="M36 14h4v4h-4z"/><path fill="'+colors[1]+'" d="M24 6V2h8v4zM25 26v4h8v-4z"/></svg>'}
 function pixelPlant(i){let c=i%2?'#6cc5a0':'#4fae88';return '<svg viewBox="0 0 38 85" aria-hidden="true"><path stroke="#276c69" stroke-width="5" d="M19 85V12"/><path fill="'+c+'" d="M18 66H6V48h8v10h4zM21 54h12V36h-8v10h-4zM18 36H7V18h8v11h3zM21 25h11V8h-8v11h-3zM16 16V3h8v13z"/></svg>'}
 function gainXP(n){state.xp=(state.xp||0)+n}function cleanGame(){state.cleanliness=100;gainXP(3);aquariaMissionProgress('clean');document.getElementById('notice').textContent='어항 청소 완료!';save()}function collectBonus(){let today=new Date().toLocaleDateString('en-CA');if(state.bonusDate===today)return alert('오늘 보상은 이미 받았어!');state.bonusDate=today;state.coins+=15;gainXP(5);document.getElementById('notice').textContent='오늘의 보상 +15 코인!';save()}const aquariaMissionDefs=[
@@ -326,6 +342,16 @@ const aquariaExtraFish=[
 function aquariaSpeciesKind(k){const n=typeof k==='string'&&/^\d+$/.test(k.trim())?Number(k):k;return Number.isInteger(n)&&n>=0&&n<aquariaFishCatalog.length?n:0;}
 function aquariaBehaviorKind(k){k=aquariaSpeciesKind(k);return aquariaExtraFish[k-14]?.behavior??k;}
 const aquariaFishCatalog=[['흰동가리',20],['블루탱',40],['옐로탱',65],['나비고기',100],['로열 그라마',150],['카디널피시',230],['라이언피시',350],['만다린피시',420],['파이어고비',460],['퍼플탱',500],['폭스페이스',540],['파자마 카디널',580],['블랙클라운',620],['네온고비',660],...aquariaExtraFish.map(f=>[f.name,f.price])];
+if(aquariaShowcase){
+ const now=Date.now();
+ state.name='28종 관람 어항';state.lifeCheckedAt=now;
+ state.fishLives=aquariaFishCatalog.map((_,kind)=>({kind,id:'showcase-'+kind,born:now,lifeDays:28,satiety:100,satietyAt:now}));
+ state.aquariaSpecies=state.fishLives.map(f=>f.kind);state.virtual=state.fishLives.length;
+ document.getElementById('speciesShowcaseCount').textContent=state.virtual+'종 · 한 마리씩';
+ document.getElementById('speciesShowcase').hidden=false;
+ const chooser=document.getElementById('speciesShowcaseSelect');
+ aquariaFishCatalog.forEach(([name],kind)=>{const option=document.createElement('option');option.value=String(kind);option.textContent=name;chooser.append(option);});
+}
 // Food groups: omnivore, algae grazer, plankton picker and carnivore.
 // Preferred food grants bonus XP based on the species actually owned.
 const aquariaFoodCatalog=[
@@ -386,9 +412,9 @@ function aquariaDecorSize(kind){return aquariaDecorSizes[kind]||[40,44,1.1,'중�
 function aquariaDecorInit(){
  if(!Array.isArray(state.decorations)){
   state.decorations=Array.from({length:Math.min(24,Math.max(0,Number(state.plants)||0))},(_,i)=>({kind:8,x:.08+(i*.618)% .84,y:.76+(i%4)*.045}));
-  localStorage.setItem(key,JSON.stringify(state));
+  aquariaStore.setItem(key,JSON.stringify(state));
  }
- if(!state.decorLayoutV2){state.decorations.forEach((d,i)=>{d.x=.12+(i*.61803398875)%.76;d.y=.87+(i%4)*.023});state.decorLayoutV2=true;localStorage.setItem(key,JSON.stringify(state));}
+ if(!state.decorLayoutV2){state.decorations.forEach((d,i)=>{d.x=.12+(i*.61803398875)%.76;d.y=.87+(i%4)*.023});state.decorLayoutV2=true;aquariaStore.setItem(key,JSON.stringify(state));}
  return state.decorations;
 }
 function aquariaDecorIcon(item){
@@ -680,8 +706,8 @@ function aquariaSaveFishName(value){
  if(!name){document.getElementById('aquariaFishNameFeedback').textContent='이름을 입력해줘.';return false;}
  fish.name=name;
  try{
-  localStorage.setItem(key,JSON.stringify(state));
-  if(JSON.parse(localStorage.getItem(key)).fishLives[state.fishLives.indexOf(fish)].name!==name)throw new Error('저장 확인 실패');
+  aquariaStore.setItem(key,JSON.stringify(state));
+  if(JSON.parse(aquariaStore.getItem(key)).fishLives[state.fishLives.indexOf(fish)].name!==name)throw new Error('저장 확인 실패');
  }catch(error){fish.name=previous;document.getElementById('aquariaFishNameFeedback').textContent='저장하지 못했어. 다시 시도해줘.';return false;}
  document.getElementById('aquariaFishNameForm').hidden=true;aquariaUpdateFishDetails();aquariaRenderHunger();return true;
 }
@@ -773,12 +799,12 @@ function purchaseAquariaItem(i){
 function feed(){aquariaFeedHunger();state.coins+=5;gainXP(2);state.cleanliness=Math.max(0,(state.cleanliness??100)-3);document.getElementById('notice').textContent='냠냠! 물고기들이 맛있게 먹었어 🫧';save()}function buyFish(){if(state.coins<20)return alert('코인이 부족해');aquariaInitLives();state.coins-=20;state.virtual++;state.fishLives.push({kind:0,born:Date.now(),lifeDays:21+Math.floor(Math.random()*15)});gainXP(10);save()}function buyPlant(){openAquariaDecorShop('산호')}function render(){aquariaRenderHunger();document.getElementById('tankInfo').textContent=state.name+' · '+(state.temp?state.temp+'°C':'수온 미기록');document.getElementById('tankName').value=state.name;let w=state.water||{};for(let id of ['ph','ammonia','nitrite'])document.getElementById(id).value=w[id]??'';document.getElementById('waterInfo').textContent=w.date?'최근 수질 ('+w.date+'): pH '+(w.ph||'—')+' · 암모니아 '+(w.ammonia||'—')+' mg/L · 아질산염 '+(w.nitrite||'—')+' mg/L':'수질 미기록';document.getElementById('waterHistory').textContent='수질 측정 횟수: '+(state.waterHistory||[]).length;document.getElementById('temp').value=state.temp;document.getElementById('fishList').replaceChildren(...state.fish.map((f,i)=>{let li=document.createElement('li');li.textContent=f.n+' × '+f.c+' ';let b=document.createElement('button');b.textContent='삭제';b.onclick=()=>{state.fish.splice(i,1);save()};li.append(b);return li}));let change=state.logs.find(x=>x.type==='환수');document.getElementById('waterChange').textContent=change?'마지막 환수: '+change.date+' ('+Math.max(0,Math.floor((Date.now()-new Date(change.timestamp||change.date).getTime())/86400000)||0)+'일 전)':'아직 환수 기록이 없어';document.getElementById('logs').replaceChildren(...state.logs.map(x=>{let li=document.createElement('li');li.textContent=x.date+' · '+x.type+' '+x.memo;return li}));document.getElementById('coins').textContent=state.coins;document.getElementById('population').textContent=state.virtual;let xp=state.xp||0,lv=Math.floor(xp/50)+1;document.getElementById('level').textContent=lv;document.getElementById('xpText').textContent=(xp%50)+'/50';document.getElementById('xpBar').style.width=(xp%50)*2+'%';document.getElementById('cleanliness').textContent=state.cleanliness??100;document.getElementById('plantCount').textContent=state.plants;if(window.syncAquarium3D){window.syncAquarium3D()}else{const scene=document.getElementById('scene');scene.querySelectorAll('.fish,.extraPlant,.bubble,.pixel-fish,.pixel-plant,.pixel-rock').forEach(x=>x.remove());for(let i=0;i<Math.min(state.virtual,35);i++){let f=document.createElement('span');f.className='pixel-fish';f.innerHTML=pixelFish(i);f.style.top=(12+(i*23)%63)+'%';f.style.setProperty('--duration',(7+i%6*1.3)+'s');f.style.setProperty('--delay',(-i*1.7)+'s');scene.append(f)}for(let i=0;i<Math.min(state.plants+2,24);i++){let p=document.createElement('span');p.className='pixel-plant';p.innerHTML=pixelPlant(i);p.style.left=(4+(i*17)%89)+'%';scene.append(p)}for(let i=0;i<3;i++){let r=document.createElement('span');r.className='pixel-rock';r.style.left=(10+i*33)+'%';r.innerHTML='<svg viewBox="0 0 60 40"><path fill="#496f79" d="M6 34V22h8V12h12V6h18v8h10v20z"/><path fill="#77999a" d="M14 24V16h12V10h12v6H26v8z"/><path fill="#284d5c" d="M42 18h8v16H26v-6h16z"/></svg>';scene.append(r)}for(let i=0;i<9;i++){let b=document.createElement('span');b.className='bubble';b.textContent='◦';b.style.left=(5+i*11)+'%';b.style.animationDelay=(-i*.65)+'s';scene.append(b)}}}render();
 const extraKey='aquaria-real-v2';
 let extra;
-try{extra=JSON.parse(localStorage.getItem(extraKey))}catch(e){}
+try{extra=JSON.parse(aquariaStore.getItem(extraKey))}catch(e){}
 if(!extra||!Array.isArray(extra.tanks)){extra={selected:'main',tanks:[{id:'main',name:state.name||'기존 어항',pets:[],tasks:[],breeding:[],plants:[],temps:[],fish:state.fish||[],logs:state.logs||[],water:state.water||null,waterHistory:state.waterHistory||[],temp:state.temp||''}]};}
 function currentTank(){return extra.tanks.find(t=>t.id===extra.selected)||extra.tanks[0]}
-function persistExtra(){localStorage.setItem(extraKey,JSON.stringify(extra))}
+function persistExtra(){aquariaStore.setItem(extraKey,JSON.stringify(extra))}
 function syncCurrent(){let t=currentTank();t.fish=state.fish;t.logs=state.logs;t.water=state.water;t.waterHistory=state.waterHistory;t.temp=state.temp;t.name=state.name;persistExtra()}
-function loadCurrent(t){state.fish=t.fish||[];state.logs=t.logs||[];state.water=t.water||null;state.waterHistory=t.waterHistory||[];state.temp=t.temp||'';state.name=t.name;localStorage.setItem(key,JSON.stringify(state))}
+function loadCurrent(t){state.fish=t.fish||[];state.logs=t.logs||[];state.water=t.water||null;state.waterHistory=t.waterHistory||[];state.temp=t.temp||'';state.name=t.name;aquariaStore.setItem(key,JSON.stringify(state))}
 function switchTank(id){syncCurrent();extra.selected=id;loadCurrent(currentTank());persistExtra();render()}
 function createTank(){let n=document.getElementById('newTank').value.trim();if(!n)return alert('어항 이름을 입력해줘');syncCurrent();let id='t'+Date.now();extra.tanks.push({id,name:n,pets:[],tasks:[],breeding:[],plants:[],temps:[],fish:[],logs:[],water:null,waterHistory:[],temp:''});extra.selected=id;document.getElementById('newTank').value='';loadCurrent(currentTank());persistExtra();render()}
 function renameTank(){let n=prompt('새 어항 이름',currentTank().name);if(!n||!n.trim())return;currentTank().name=n.trim();state.name=n.trim();save()}
@@ -2688,7 +2714,12 @@ function createFish(k,i){
  const startX=Math.cos(angle)*startRadius,startZ=Math.sin(angle)*startRadius,startY=1.6+seeded(i+340)*20;
  const habitatStarts=[[-2.3,1.7,1.6],null,null,[4.6,2.3,-2.5],[-4.9,1.7,-2.2],[3.9,3,2.8],[4.7,1.7,1.8],[-4.5,1.2,-2.8],[-3.6,2.7,3.9],null,null,[-4.1,3,-2.7],[-2.3,1.7,1.6],[4.8,1.5,-2.2]];
  const home=habitatStarts[k];
- if(home)g.position.set(home[0]+Math.sin(i*2.399)*.35,home[1],home[2]+Math.cos(i*2.399)*.35);
+ if(aquariaShowcase){
+  const cols=4,row=Math.floor(i/cols),col=i%cols;
+  const span=Math.min(10.8,Math.max(4.0,21*window.innerWidth/Math.max(1,window.innerHeight)));
+  g.position.set((col/(cols-1)-.5)*span+(row%2?.15:-.15),2.1+row*1.55,(i%3-1)*.88);
+  g.rotation.y=i%2?Math.PI-.24:.24;
+ }else if(home)g.position.set(home[0]+Math.sin(i*2.399)*.35,home[1],home[2]+Math.cos(i*2.399)*.35);
  else g.position.set(startX,startY,startZ);
  const parent=fish.find(f=>state.fishLives[i]?.parents?.includes(f.life?.id));
  if(parent)g.position.copy(parent.g.position).add(new T.Vector3(.15,.1,.1));
@@ -3097,7 +3128,8 @@ async function setAquaria3D(){
  try{
   await load();if(!initialized)build();
   active=true;host.classList.add('is-3d');document.documentElement.classList.remove('aquaria-restoring-3d');button.textContent='▤ 2D 보기';
-  localStorage.setItem(viewPreferenceKey,'3d');
+  aquariaStore.setItem(viewPreferenceKey,'3d');
+  if(aquariaShowcase)document.getElementById('speciesShowcaseSelect').disabled=false;
   start3DFrame();return true;
  }catch(err){
   document.documentElement.classList.remove('aquaria-restoring-3d');button.textContent='3D 재시도';console.error('AQUARIA 3D error:',err);
@@ -3112,12 +3144,23 @@ button.addEventListener('click',async()=>{
   if(aquariaFishFollow)aquariaStopFishFollow();
   active=false;host.classList.remove('is-3d');document.documentElement.classList.remove('aquaria-restoring-3d');
   button.textContent='◈ 3D 보기';
-  localStorage.setItem(viewPreferenceKey,'2d');
+  aquariaStore.setItem(viewPreferenceKey,'2d');
   return;
  }
  await setAquaria3D();
 });
-if(localStorage.getItem(viewPreferenceKey)==='3d'){
+if(aquariaShowcase){
+ const chooser=document.getElementById('speciesShowcaseSelect');
+ chooser.addEventListener('change',async()=>{
+  if(!chooser.value){if(aquariaFishFollow)aquariaStopFishFollow(true);return;}
+  const kind=Number(chooser.value);
+  if(!active&&!(await setAquaria3D())){chooser.value='';return;}
+  const index=state.fishLives.findIndex(f=>f.kind===kind);
+  if(index>=0){chooser.value=String(kind);aquariaStartFishFollow(index,'3d');}
+ });
+ window.addEventListener('aquaria-follow-stop',()=>{chooser.value='';});
+}
+if(aquariaShowcase||aquariaStore.getItem(viewPreferenceKey)==='3d'){
  // Restore the last selected view on every visit, including page refreshes.
  setAquaria3D();
 }
@@ -3184,8 +3227,8 @@ if(localStorage.getItem(viewPreferenceKey)==='3d'){
   }else if(action==='restore'){if(!snapshot)return;state=JSON.parse(snapshot);message='개발자 모드를 열기 전 상태로 복원했어.';}
   state.virtual=state.fishLives.length;state.aquariaSpecies=state.fishLives.map(f=>f.kind);
   try{
-   const serialized=JSON.stringify(state);localStorage.setItem(key,serialized);
-   if(localStorage.getItem(key)!==serialized)throw new Error('저장 확인 실패');
+   const serialized=JSON.stringify(state);aquariaStore.setItem(key,serialized);
+   if(aquariaStore.getItem(key)!==serialized)throw new Error('저장 확인 실패');
    try{render()}catch(error){console.error('Developer view refresh failed',error)}
    window.dispatchEvent(new Event('aquaria-dev-sync'));window.dispatchEvent(new Event('aquaria-decor-sync'));
    refresh();status.textContent='✓ '+message+' · 이 브라우저에 저장했어.';
